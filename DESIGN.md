@@ -14,8 +14,12 @@ building is built there.
 ## Built
 
 ### Blueprints
-- **Right-click the ground** with a blueprint: the building appears in front of you, with its door facing you. The floor
-  replaces the top layer of the ground, so you walk straight in.
+- **Live preview:** while you hold a blueprint you see the building where you point (up to 24 blocks away), see-through:
+  green if it fits, red if not, with a message why. Hills, foundations and sliding walls are included: what you see is what
+  you get. Chests and beds are not drawn in the preview.
+- **Right-click** builds what you see, with its door facing you. The floor replaces the top layer of the ground, so you walk
+  straight in.
+- **Sneak + right-click** pins the preview, so you can walk around it. Right-click builds it, sneak + right-click lets go.
 - Used up in survival, kept in creative. In creative, blueprints are in the **Construction** tab.
 - The whole place is checked first: it is **everything or nothing**, and a refused blueprint is not used up.
   - The floor may replace natural ground (dirt, grass, sand, stone, gravel, ...: tag `building_ground`).
@@ -64,6 +68,8 @@ place a corner standing outside.
 ### How it works
 - Each building is a vanilla structure file (`data/construction_mod/structure/<name>.nbt`). They are made by
   `tools/make_buildings.py`; a file saved with a Structure Block in the game works too, if its front is south.
+- The client and the server use the same check (`Placement.find`), so the preview can't promise something else than what is
+  built. The client only sends the place and direction; the server checks everything again.
 - Prices are in code (`Buildings.java`), because the game client needs them for the screen. So data packs can change how a
   building looks, but not add a new one yet.
 
@@ -87,7 +93,7 @@ place a corner standing outside.
 
 ## Ideas
 
-- See-through preview of the building before you place it; turn it with a key or scroll.
+- Turn the preview with a key or scroll (now: turn yourself, or pin it).
 - Make your own blueprint from something you built.
 - Different sizes or wood types of the same building, or wood that matches the biome.
 - Rare blueprints as loot or from villagers.
@@ -103,11 +109,13 @@ place a corner standing outside.
 | 2026-12-29 | Blueprints are single use (confirmed). Added: Big House, Farm House, Castle, Restaurant, Well, stone and wooden walls with corners. |
 | 2026-12-29 | Buildings work on hills: dig in and add a foundation, up to a limit. Wall pieces slide against each other; corners are small towers that fit any way round, instead of left and right corner pieces. |
 | 2026-12-29 | Added gates for both walls, and a Storage Room. "Iron golem chest" was read as the copper golem and its copper chest: that is the golem that sorts chests. |
+| 2026-12-29 | Preview: live while you hold a blueprint, instead of two clicks. Pinning it with sneak + right-click gives the "look first, then build" of the two-click idea. |
 
 ## Playtest checklist
 
 Things that are built but not confirmed in the game yet.
 
+- [ ] Preview: is it clear and smooth, also with the castle? Does pinning feel natural?
 - [ ] Creative: take the Starter Hut from the Construction tab and place it. Does it land where you expect?
 - [ ] Survival: craft a Drafting Table, pay for the hut, build it. Is the price fair? Too much wood?
 - [ ] Try it in a normal world with hills, trees and water. How often is it refused, and is the message clear?

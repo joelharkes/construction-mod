@@ -36,8 +36,13 @@ a blueprint; in creative you take them from the creative menu.
   place in the list is the menu's button id.
 - `blueprint/BlueprintItem`: one item for all buildings; the `plan` component (`BlueprintPlan`) says which. `BlueprintItem.of(building)`
   makes the stack. Command: `/give @s construction_mod:blueprint[construction_mod:plan="construction_mod:starter_hut"]`.
-- `blueprint/BuildingPlacer`: checks the place, then builds with vanilla `StructureTemplate.placeInWorld` (all or nothing).
-  Digs into hills, adds foundations, moves animals out, slides wall pieces (`Building.snaps`).
+- `blueprint/Placement`: where a building goes and whether it fits; changes nothing. **Runs on both sides** (preview and
+  server), so keep it free of server-only things. Hills, foundations, sliding and lining up pieces (`Building.Kind`).
+- `blueprint/BuildingPlacer`: server; handles the click (`network/BuildPayload`), checks with `Placement`, then builds with
+  vanilla `StructureTemplate.placeInWorld` (all or nothing).
+- `blueprint/BuildingShape`: the blocks of a structure file. The client reads them from the mod's own jar.
+- `client/BlueprintPreview` (what to show, clicks, pinning) and `client/GhostModel` (the faces, made once per building and
+  direction, drawn every frame). A click with a blueprint is decided on the client; `BlueprintItem` does nothing on the server.
   Block tags `building_ground` and `building_clears` say what may be replaced.
 - `table/`: `DraftingTableBlock`, `DraftingTableMenu` (server takes the price and gives the blueprint), `Cost` (item or tag + count).
 - `client/DraftingTableScreen`: drawn by hand; room for 15 buildings and 8 cost parts.

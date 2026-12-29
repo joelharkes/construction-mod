@@ -10,5 +10,6 @@ public class ConstructionModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		MenuScreens.register(ModContent.DRAFTING_TABLE_MENU, DraftingTableScreen::new);
+		BlueprintPreview.init();
 	}
 }

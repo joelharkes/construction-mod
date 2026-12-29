@@ -5,6 +5,11 @@
 		"#minecraft:leaves",
 		"minecraft:brown_mushroom",
 		"minecraft:red_mushroom",
-		"minecraft:sugar_cane"
+		"minecraft:sugar_cane",
+		"minecraft:kelp",
+		"minecraft:kelp_plant",
+		"minecraft:seagrass",
+		"minecraft:tall_seagrass",
+		"minecraft:lily_pad"
 	]
 }

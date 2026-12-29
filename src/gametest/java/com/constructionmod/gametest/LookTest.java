@@ -3,6 +3,8 @@ package com.constructionmod.gametest;
 import com.constructionmod.ModContent;
 import com.constructionmod.blueprint.Building;
 import com.constructionmod.blueprint.Buildings;
+import com.constructionmod.blueprint.Placement;
+import com.constructionmod.client.BlueprintPreview;
 import com.constructionmod.client.DraftingTableScreen;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -60,6 +62,7 @@ public class LookTest implements FabricClientGameTest {
 			run("gamerule spawn_mobs false");
 			run("kill @e[type=!player]");
 
+			preview();
 			buildInEveryDirection();
 			refusals();
 			hills();
@@ -67,6 +70,53 @@ public class LookTest implements FabricClientGameTest {
 			walls();
 			draftingTable();
 		}
+	}
+
+	/** The ghost of the building must be where the building comes, and pinning it must keep it there. */
+	private void preview() {
+		run("gamemode creative @p");
+		load(0, -100);
+		check(shown() == null, "no preview without a blueprint");
+		hold(Buildings.STARTER_HUT);
+		context.waitTicks(10);
+		Placement hut = shown();
+		check(hut != null && hut.problem() == null, "preview shows a hut that fits");
+		context.takeScreenshot(TestScreenshotOptions.of("preview_hut"));
+
+		// Pin it, walk away, look elsewhere: it stays. Then a click builds it there.
+		context.getInput().holdKey(options -> options.keyShift);
+		context.waitTicks(5);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(5);
+		context.getInput().releaseKey(options -> options.keyShift);
+		check(context.computeOnClient(mc -> BlueprintPreview.isPinned()), "sneak + click pins the preview");
+		check(state(hut.origin()).is(Blocks.GRASS_BLOCK), "pinning builds nothing");
+		run("tp @p 9.5 -57 -92.5 140 15");
+		context.waitTicks(20);
+		check(shown() != null && shown().origin().equals(hut.origin()), "a pinned preview stays");
+		context.takeScreenshot(TestScreenshotOptions.of("preview_pinned"));
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(10);
+		check(state(hut.origin()).is(Blocks.COBBLESTONE), "a click builds the pinned preview");
+
+		// The biggest one, and one that doesn't fit
+		load(60, -100);
+		hold(Buildings.CASTLE);
+		run("tp @p 60.5 -48 -90.5 180 35");
+		context.waitTicks(20);
+		context.takeScreenshot(TestScreenshotOptions.of("preview_castle"));
+		run("setblock 62 -60 -112 chest");
+		context.waitTicks(10);
+		check(shown() != null && shown().problem() != null, "the preview sees the chest in the way");
+		context.takeScreenshot(TestScreenshotOptions.of("preview_castle_blocked"));
+	}
+
+	private Placement shown() {
+		return context.computeOnClient(mc -> BlueprintPreview.placement());
+	}
+
+	private void hold(Building building) {
+		run("item replace entity @p weapon.mainhand with construction_mod:blueprint[construction_mod:plan=\"%s\"]".formatted(building.id()));
 	}
 
 	private void buildInEveryDirection() {
@@ -196,7 +246,7 @@ public class LookTest implements FabricClientGameTest {
 		int x = 0;
 		for (Building building : Buildings.ALL) {
 			load(x, 400);
-			run("item replace entity @p weapon.mainhand with construction_mod:blueprint[construction_mod:plan=\"%s\"]".formatted(building.id()));
+			hold(building);
 			BlockPos front = useBlueprint(x, 400, Direction.NORTH);
 			context.waitTicks(20);
 			BlockPos origin = front.offset(-(building.width() / 2), 0, 1 - building.depth());

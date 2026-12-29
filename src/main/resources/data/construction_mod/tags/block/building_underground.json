@@ -1,0 +1,14 @@
+{
+	"values": [
+		"#construction_mod:building_ores",
+		"minecraft:sandstone",
+		"minecraft:red_sandstone",
+		"#minecraft:terracotta",
+		"minecraft:calcite",
+		"minecraft:dripstone_block",
+		"minecraft:pointed_dripstone",
+		"minecraft:smooth_basalt",
+		"minecraft:infested_stone",
+		"minecraft:infested_deepslate"
+	]
+}

@@ -9,7 +9,9 @@ A Minecraft (Fabric, 26.2) mod that adds **blueprints**: items that build a whol
 
 1. Craft a **Drafting Table**: 3 paper on top, planks / crafting table / planks in the middle, planks in the two bottom corners.
 2. Right-click it, pick a building and pay with materials.
-3. Right-click the ground with the blueprint. The building appears in front of you. Small hills are fine.
+3. Hold the blueprint and point at the ground: you see the building. Green fits, red doesn't. Right-click to build it.
+   Small hills are fine.
+4. Want to look around first? Sneak + right-click holds the preview still.
 
 Buildings: Starter Hut, Big House, Farm House, Castle, Restaurant, Well and Storage Room (made for a copper golem that sorts your chests).
 

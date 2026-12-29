@@ -3,7 +3,8 @@
 	"item.construction_mod.blueprint": "Empty Blueprint",
 	"item.construction_mod.blueprint.of": "Blueprint: %s",
 	"item.construction_mod.blueprint.size": "Size: %s × %s, %s high",
-	"item.construction_mod.blueprint.use": "Right-click the ground to build it",
+	"item.construction_mod.blueprint.use": "Right-click: build it where you look",
+	"item.construction_mod.blueprint.pin": "Sneak + right-click: hold the preview still",
 	"block.construction_mod.drafting_table": "Drafting Table",
 	"container.construction_mod.drafting_table": "Drafting Table",
 	"gui.construction_mod.cost": "Cost:",
@@ -31,6 +32,8 @@
 	"message.construction_mod.protected": "You can't build here",
 	"message.construction_mod.too_far": "Part of this place is too far away",
 	"message.construction_mod.world_height": "Too close to the top or bottom of the world",
-	"message.construction_mod.empty_blueprint": "This blueprint is empty",
+	"message.construction_mod.pinned": "Preview holds still. Right-click: build it. Sneak + right-click: let go",
+	"message.construction_mod.unpinned": "Preview follows you again",
+	"message.construction_mod.point_at_ground": "Point at the ground",
 	"message.construction_mod.unknown_building": "This building doesn't exist any more"
 }

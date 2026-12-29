@@ -28,5 +28,6 @@ public record BlueprintPlan(Identifier building) implements TooltipProvider {
 					.withStyle(ChatFormatting.BLUE));
 		}
 		builder.accept(Component.translatable("item.construction_mod.blueprint.use").withStyle(ChatFormatting.GRAY));
+		builder.accept(Component.translatable("item.construction_mod.blueprint.pin").withStyle(ChatFormatting.GRAY));
 	}
 }

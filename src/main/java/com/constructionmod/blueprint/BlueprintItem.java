@@ -2,18 +2,26 @@ package com.constructionmod.blueprint;
 
 import com.constructionmod.ModContent;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 
-/** Right-click the ground: builds the building in front of you, with its front facing you. Used up, except in creative. */
+import java.util.function.Consumer;
+
+/**
+ * Hold it to see where the building comes, right-click to build it. Used up, except in creative.
+ * The client decides where (what you see in the preview) and asks the server to build there: see BlueprintPreview and
+ * {@link BuildingPlacer#onBuild}. So clicking does nothing here on the server.
+ */
 public class BlueprintItem extends Item {
+	/** Set by the client: a click with a blueprint in this hand. */
+	public static Consumer<InteractionHand> clientClick = hand -> { };
+
 	public BlueprintItem(Properties properties) {
 		super(properties);
 	}
@@ -33,33 +41,18 @@ public class BlueprintItem extends Item {
 
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
-		if (!(context.getLevel() instanceof ServerLevel level) || !(context.getPlayer() instanceof ServerPlayer player)) {
-			return InteractionResult.SUCCESS;
-		}
-		ItemStack stack = context.getItemInHand();
-		BlueprintPlan plan = stack.get(ModContent.BLUEPRINT_PLAN);
-		if (plan == null) {
-			return fail(player, Component.translatable("message.construction_mod.empty_blueprint"));
-		}
-		Building building = Buildings.get(plan.building());
-		if (building == null) {
-			return fail(player, Component.translatable("message.construction_mod.unknown_building"));
-		}
-		// Clicking grass or a thin layer of snow means the ground below it
-		BlockPos ground = context.getClickedPos();
-		if (level.getBlockState(ground).canBeReplaced()) {
-			ground = ground.below();
-		}
-		Component problem = BuildingPlacer.place(level, player, building, ground, context.getHorizontalDirection());
-		if (problem != null) {
-			return fail(player, problem);
-		}
-		stack.consume(1, player);
-		return InteractionResult.SUCCESS;
+		return click(context.getLevel(), context.getHand());
 	}
 
-	private static InteractionResult fail(ServerPlayer player, Component message) {
-		player.sendOverlayMessage(message.copy().withStyle(ChatFormatting.RED));
-		return InteractionResult.FAIL;
+	@Override
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		return click(level, hand);
+	}
+
+	private static InteractionResult click(Level level, InteractionHand hand) {
+		if (level.isClientSide()) {
+			clientClick.accept(hand);
+		}
+		return InteractionResult.CONSUME;
 	}
 }

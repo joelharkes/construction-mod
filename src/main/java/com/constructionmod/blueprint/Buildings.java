@@ -61,12 +61,12 @@ public final class Buildings {
 	}
 
 	private static Building building(String name, int width, int depth, int height, Cost... cost) {
-		return new Building(ConstructionMod.id(name), width, depth, height, false, List.of(cost));
+		return new Building(ConstructionMod.id(name), width, depth, height, 0, Building.Kind.HOUSE, List.of(cost));
 	}
 
 	/** A wall piece: the next one slides against it. */
 	private static Building wall(String name, int width, int depth, int height, Cost... cost) {
-		return new Building(ConstructionMod.id(name), width, depth, height, true, List.of(cost));
+		return new Building(ConstructionMod.id(name), width, depth, height, 0, Building.Kind.WALL, List.of(cost));
 	}
 
 	private static Cost logs(int count) {
