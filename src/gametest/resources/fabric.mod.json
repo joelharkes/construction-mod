@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "construction_mod_gametest",
+	"version": "1.0.0",
+	"name": "Construction Mod screenshot tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.constructionmod.gametest.LookTest"
+		]
+	},
+	"depends": {
+		"construction_mod": "*"
+	}
+}

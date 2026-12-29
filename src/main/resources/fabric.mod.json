@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "construction_mod",
+	"version": "${version}",
+	"name": "Construction Mod",
+	"description": "Blueprint items that build a whole building where you click.",
+	"authors": [
+		"joel"
+	],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.constructionmod.ConstructionMod"
+		],
+		"client": [
+			"com.constructionmod.client.ConstructionModClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

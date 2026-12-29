@@ -1,0 +1,79 @@
+# CLAUDE.md
+
+Working notes for Claude Code on this repo. Keep this file current: update it when the
+stack, commands, conventions or key decisions change.
+
+## Project
+
+**Construction Mod** (working name; mod ID `construction_mod`, package `com.constructionmod`), a Fabric mod for Minecraft
+Java. It adds **blueprints**: items that build a whole building where you click the ground. In survival you pay to make
+a blueprint; in creative you take them from the creative menu.
+
+- Design, open questions, ideas, decisions log and playtest checklist: [DESIGN.md](DESIGN.md). Read it before building a
+  feature. Its "First version" and "Technical direction" are proposals: agree on them with the user first.
+- Status: 0.1.0, empty mod. It loads but adds nothing yet.
+- Local git repo only for now (no GitHub remote).
+- Sibling mods with the same stack, useful as working examples of Fabric code (don't edit them from here):
+  - `../minecraft-adventure-mod` (PAM): config class, networking, screens, saved data, Modrinth release setup.
+  - `../war-mod`: crafting tables with a price list and Craft buttons (`table/`), 3D item previews.
+  - `../jurassic-cages` (Jurassic Cages): an item that stores data and acts on right-click (`cage/CageItem`), screenshot tests.
+
+## Workflow
+
+- The user wants **ideas and push-back**, not just execution: propose a design with a recommendation and 2-3 concrete
+  questions, let them decide, then build in small steps.
+- Record every decision in the DESIGN.md decisions table. Keep "Built", the open questions and the playtest checklist
+  current: add what you build, remove what the user confirms.
+- The user playtests in the client. Report what was verified (compile, server start, screenshots) and what still needs a
+  playtest, with steps to try it.
+- Commit per feature/change.
+
+## Code map
+
+- `ConstructionMod`: main entrypoint (runs on server and client), `id(path)` helper, logger.
+- `ModContent`: registers every block, item and creative tab (empty now).
+- `client/ConstructionModClient`: client entrypoint (empty now).
+- `src/gametest/.../LookTest`: the screenshot "robot player" (see Commands). Add a screenshot for each new thing.
+
+## Stack
+
+- Minecraft **26.2**, Fabric Loader 0.20.1 (mod accepts >=0.19.5), Fabric API 0.161.0+26.2
+- Loom 1.19.3 (`net.fabricmc.fabric-loom` plugin), Gradle 9.8 wrapper, Java 25
+- Minecraft is **unobfuscated since 26.1**: Mojang names, no Yarn/mappings.
+  Note the 1.21.11+ renames: `Identifier` (not ResourceLocation), `ResourceKey.identifier()`.
+- Split client/main source sets (`src/main` runs on both sides, `src/client` only on the client).
+
+## Commands
+
+- `./gradlew build`: compile + jar in `build/libs/`
+- `./gradlew runClient`: dev client (logs in as `Builder`, a fixed name so the test world keeps the player's stuff)
+- **VS Code: Ctrl+F5** runs "Minecraft Client" (needs the Java Extension Pack, recommended in `.vscode/extensions.json`).
+  `.vscode/launch.json` has `"preLaunchTask": "Build mod"` (`.vscode/tasks.json`: Gradle `classes clientClasses
+  syncVscodeResources`; the sync overwrites the Java extension's stale `bin/` resources), `${workspaceFolder}` paths and
+  no `projectName`. Re-running `./gradlew vscode` overwrites launch.json: redo these edits afterwards.
+  The first Ctrl+F5 needs `./gradlew build` (or `./gradlew vscode`) to have run once, so `.gradle/loom-cache/launch.cfg` exists.
+- `./gradlew runServer --args="--nogui"`: dev server (run dir `run/`; accept `run/eula.txt` the first time)
+- Look up vanilla signatures with javap against
+  `~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-common-deobf/26.2/minecraft-common-deobf-26.2.jar`
+  (client-only classes: `minecraft-clientonly-deobf`). Vanilla JSON (recipes, loot tables, lang) can be unzipped from it.
+- Decompiled sources: `./gradlew genSources`, then the `-sources.jar` under `.gradle/loom-cache/minecraftMaven/`.
+- **Seeing the game (screenshots):** `./gradlew runClientGameTest` starts a real client (needs the desktop display),
+  runs `src/gametest/.../LookTest` and saves PNGs to `build/run/clientGameTest/screenshots/` (Read them to look).
+- `Failed to exec spawn helper` when Gradle starts Java (e.g. after a JDK update): `./gradlew --stop`, then retry.
+- Server smoke test after mixin changes: start `runServer` in the background, wait for `Done (` in the log, check
+  for ERROR/Mixin lines, then stop it (`pkill -f KnotServer`; check with `ps -eo pid,args | grep devlaunchinjector`).
+
+## Conventions
+
+- Must work in multiplayer (LAN/server): game logic on the server, client only shows things. Never trust the client for
+  what gets built, where, or whether it was paid for.
+- Placing a building changes many blocks at once: check the whole area first, then build all of it or nothing. See
+  "Risks" in DESIGN.md (chests, protection, world height, unloaded chunks, lag).
+- Prefer data-driven JSON (recipes, loot tables, tags, structure files) and Fabric API events over mixins. There is no
+  mixin config yet: add `construction_mod.mixins.json` and list it in `fabric.mod.json` when one is needed.
+- All player-facing text goes through `src/main/resources/assets/construction_mod/lang/en_us.json`, in simple English
+  (kids play this).
+- Balance numbers in one place (a config class once there are several), not scattered.
+- Textures: 16x16 PNGs made with Python/PIL (installed), scripts in `tools/`.
+- Tabs for indentation.
+- Git identity is set repo-locally.
