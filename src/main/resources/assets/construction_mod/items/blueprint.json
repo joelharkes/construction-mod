@@ -47,6 +47,27 @@
 				}
 			},
 			{
+				"when": "construction_mod:storage_room",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_storage_room"
+				}
+			},
+			{
+				"when": "construction_mod:stone_wall_gate",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_stone_wall_gate"
+				}
+			},
+			{
+				"when": "construction_mod:wooden_wall_gate",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_wooden_wall_gate"
+				}
+			},
+			{
 				"when": "construction_mod:stone_wall",
 				"model": {
 					"type": "minecraft:model",
@@ -75,24 +96,122 @@
 				}
 			},
 			{
-				"when": "construction_mod:storage_room",
+				"when": "construction_mod:mine_entrance",
 				"model": {
 					"type": "minecraft:model",
-					"model": "construction_mod:item/blueprint_storage_room"
+					"model": "construction_mod:item/blueprint_mine_entrance"
 				}
 			},
 			{
-				"when": "construction_mod:stone_wall_gate",
+				"when": "construction_mod:animal_barn",
 				"model": {
 					"type": "minecraft:model",
-					"model": "construction_mod:item/blueprint_stone_wall_gate"
+					"model": "construction_mod:item/blueprint_animal_barn"
 				}
 			},
 			{
-				"when": "construction_mod:wooden_wall_gate",
+				"when": "construction_mod:greenhouse",
 				"model": {
 					"type": "minecraft:model",
-					"model": "construction_mod:item/blueprint_wooden_wall_gate"
+					"model": "construction_mod:item/blueprint_greenhouse"
+				}
+			},
+			{
+				"when": "construction_mod:library",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_library"
+				}
+			},
+			{
+				"when": "construction_mod:smithy",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_smithy"
+				}
+			},
+			{
+				"when": "construction_mod:nether_portal",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_nether_portal"
+				}
+			},
+			{
+				"when": "construction_mod:treehouse",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_treehouse"
+				}
+			},
+			{
+				"when": "construction_mod:pirate_ship",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_pirate_ship"
+				}
+			},
+			{
+				"when": "construction_mod:lighthouse",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_lighthouse"
+				}
+			},
+			{
+				"when": "construction_mod:windmill",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_windmill"
+				}
+			},
+			{
+				"when": "construction_mod:watchtower",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_watchtower"
+				}
+			},
+			{
+				"when": "construction_mod:arena",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_arena"
+				}
+			},
+			{
+				"when": "construction_mod:road",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_road"
+				}
+			},
+			{
+				"when": "construction_mod:road_corner_right",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_road_corner_right"
+				}
+			},
+			{
+				"when": "construction_mod:road_crossing",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_road_crossing"
+				}
+			},
+			{
+				"when": "construction_mod:bridge",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_bridge"
+				}
+			},
+			{
+				"when": "construction_mod:road_corner_left",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_road_corner_left"
 				}
 			}
 		],

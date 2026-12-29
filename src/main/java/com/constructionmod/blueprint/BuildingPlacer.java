@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
@@ -83,7 +84,7 @@ public final class BuildingPlacer {
 			animal.stopRiding();
 			animal.teleportTo(player.getX(), player.getY(), player.getZ());
 		}
-		giveOres(level, player, placement, building);
+		giveOres(level, player, placement, building, shape);
 		BoundingBox box = placement.box();
 		for (BlockPos pos : placement.foundation()) {
 			level.setBlock(pos, foundationBlock(building, box, pos), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
@@ -104,18 +105,19 @@ public final class BuildingPlacer {
 	}
 
 	/** A building that goes underground may dig up something valuable: that goes to the player. */
-	private static void giveOres(ServerLevel level, ServerPlayer player, Placement placement, Building building) {
-		BoundingBox box = placement.box();
-		if (building.floor() == 0 || building.kind() == Building.Kind.SHIP) {
+	private static void giveOres(ServerLevel level, ServerPlayer player, Placement placement, Building building, BuildingShape shape) {
+		if (building.floor() == 0) {
 			return;
 		}
 		ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
-		for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.minY() + building.floor(), box.maxZ())) {
+		for (BlockPos inside : BlockPos.betweenClosed(0, 0, 0, shape.size().getX() - 1, building.floor() - 1, shape.size().getZ() - 1)) {
+			if (shape.get(inside.getX(), inside.getY(), inside.getZ()) == null) {
+				continue;
+			}
+			BlockPos pos = placement.origin().offset(StructureTemplate.transform(inside, Mirror.NONE, placement.rotation(), BlockPos.ZERO));
 			BlockState state = level.getBlockState(pos);
 			if (state.is(Placement.ORES)) {
 				Block.getDrops(state, level, pos, null, player, pickaxe).forEach(player.getInventory()::placeItemBackInInventory);
-				// Also ores next to the shaft, inside its box: leave no ore that was already given
-				level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
 			}
 		}
 	}

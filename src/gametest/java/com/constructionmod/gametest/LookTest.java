@@ -60,15 +60,26 @@ public class LookTest implements FabricClientGameTest {
 			run("time set noon");
 			run("weather clear");
 			run("gamerule spawn_mobs false");
+			run("gamerule send_command_feedback false");
 			run("kill @e[type=!player]");
 
-			preview();
-			buildInEveryDirection();
-			refusals();
-			hills();
-			everyBuilding();
-			walls();
-			draftingTable();
+			part("preview", this::preview);
+			part("directions", this::buildInEveryDirection);
+			part("refusals", this::refusals);
+			part("hills", this::hills);
+			part("buildings", this::everyBuilding);
+			part("walls", this::walls);
+			part("roads", this::roads);
+			part("mine", this::mineOres);
+			part("table", this::draftingTable);
+		}
+	}
+
+	/** To run only some parts: LOOK=roads,mine ./gradlew runClientGameTest */
+	private static void part(String name, Runnable test) {
+		String only = System.getenv("LOOK");
+		if (only == null || List.of(only.split(",")).contains(name)) {
+			test.run();
 		}
 	}
 
@@ -246,13 +257,14 @@ public class LookTest implements FabricClientGameTest {
 		int x = 0;
 		for (Building building : Buildings.ALL) {
 			load(x, 400);
+			int y = prepareGround(building, x);
 			hold(building);
-			BlockPos front = useBlueprint(x, 400, Direction.NORTH);
+			BlockPos front = useBlueprint(x, y, 400, Direction.NORTH);
 			context.waitTicks(20);
-			BlockPos origin = front.offset(-(building.width() / 2), 0, 1 - building.depth());
+			BlockPos origin = front.offset(-(building.width() / 2), -building.floor(), 1 - building.depth());
 			String wrong = onServer(player -> compare((ServerLevel) player.level(), building, origin));
 			check(wrong.isEmpty(), building.id() + ": " + wrong);
-			view(front, Direction.NORTH, Math.max(building.width(), building.height()), building.id().getPath());
+			view(front, Direction.NORTH, Math.max(building.width(), building.height() - building.floor()), building.id().getPath());
 			switch (building.id().getPath()) {
 				case "big_house" -> {
 					look("big_house_down", front.offset(3, 1, -2), 135, 15);
@@ -274,10 +286,128 @@ public class LookTest implements FabricClientGameTest {
 				case "stone_wall_gate" -> look("stone_wall_gate_back", front.offset(3, 1, -7), 25, -5);
 				case "stone_wall_corner" -> look("stone_wall_corner_back", front.offset(3, 1, -9), 25, -10);
 				case "wooden_wall_corner" -> look("wooden_wall_corner_back", front.offset(3, 1, -7), 25, -10);
+				case "mine_entrance" -> {
+					look("mine_hut", front.offset(1, 1, -1), 160, 40);
+					look("mine_shaft", front.offset(0, -7, -4), 180, 30);
+					look("mine_room", front.offset(1, -19, -2), 150, 5);
+				}
+				case "animal_barn" -> look("animal_barn_inside", front.offset(0, 1, -1), 180, 5);
+				case "greenhouse" -> look("greenhouse_inside", front.offset(0, 1, -1), 180, 10);
+				case "library" -> look("library_inside", front.offset(0, 1, -2), 180, 10);
+				case "smithy" -> look("smithy_inside", front.offset(2, 1, -1), 170, 10);
+				case "treehouse" -> {
+					look("treehouse_ladder", front.offset(2, 1, 1), 155, -20);
+					look("treehouse_balcony", front.offset(-3, 8, -2), -130, 10);
+					look("treehouse_inside", front.offset(0, 8, -5), 180, 15);
+				}
+				case "pirate_ship" -> {
+					look("pirate_ship_side", front.offset(-20, 6, -8), -110, 10);
+					look("pirate_ship_deck", front.offset(1, 7, -4), 180, 20);
+					look("pirate_ship_cabin", front.offset(0, 3, -6), 0, 10);
+					look("pirate_ship_hold", front.offset(0, -1, -8), 180, 5);
+				}
+				case "lighthouse" -> {
+					look("lighthouse_top", front.offset(5, 21, 3), 140, 20);
+					look("lighthouse_inside", front.offset(0, 1, -1), 180, -30);
+				}
+				case "windmill" -> look("windmill_inside", front.offset(0, 1, -2), 180, 10);
+				case "watchtower" -> look("watchtower_top", front.offset(0, 9, -1), 160, 20);
+				case "arena" -> look("arena_above", front.offset(0, 6, 3), 180, 30);
+				case "bridge" -> look("bridge_side", front.offset(-9, 2, 1), -120, 15);
 				default -> { }
 			}
 			x += 60;
 		}
+	}
+
+	/** The flat world is only 3 blocks deep: makes it higher for buildings with a part underground, and adds water. */
+	private int prepareGround(Building building, int x) {
+		if (building.floor() == 0) {
+			return GROUND_Y;
+		}
+		int y = GROUND_Y + building.floor();
+		run("fill %d %d %d %d %d %d stone".formatted(x - 12, GROUND_Y + 1, 370, x + 12, y, 404));
+		if (building.kind() == Building.Kind.SHIP) {
+			run("fill %d %d %d %d %d %d water".formatted(x - 10, y - 2, 371, x + 10, y, 398));
+		} else if (building.kind() == Building.Kind.BRIDGE) {
+			run("fill %d %d %d %d %d %d water".formatted(x - 10, y - 3, 392, x + 10, y, 396));
+		}
+		context.waitTicks(10);
+		return y;
+	}
+
+	/** Each piece is clicked one block beside the middle of the road: it must line up by itself. */
+	private void roads() {
+		run("gamemode creative @p");
+		load(0, 600);
+		run("fill -30 %1$d 560 30 %1$d 585 water".formatted(GROUND_Y));
+		hold(Buildings.ROAD);
+		useBlueprint(0, 600, Direction.NORTH);
+		// Covers z 591 to 598. Now the crossing: 586 to 590, on the last dry land
+		hold(Buildings.ROAD_CROSSING);
+		useBlueprint(1, 592, Direction.NORTH);
+		roadRow(new BlockPos(0, GROUND_Y, 586), Direction.EAST, "crossing");
+		hold(Buildings.BRIDGE);
+		useBlueprint(-1, 588, Direction.NORTH);
+		roadRow(new BlockPos(0, GROUND_Y, 585), Direction.EAST, "bridge");
+		roadRow(new BlockPos(0, GROUND_Y, 578), Direction.EAST, "end of the bridge");
+		check(state(new BlockPos(2, GROUND_Y - 1, 581)).is(Blocks.STONE_BRICKS) && state(new BlockPos(2, GROUND_Y - 1, 583)).is(Blocks.DIRT),
+				"bridge pillar");
+		// Clicking the bridge itself, near its end, makes it longer
+		run("tp @p 0.5 -60 580.5 -140 30");
+		context.waitTicks(50);
+		check(shown() != null && shown().problem() == null && shown().box().maxZ() == 577 && shown().box().minX() == -2,
+				"pointing at the side of the bridge: " + shown());
+		useBlueprint(1, 581, Direction.NORTH);
+		roadRow(new BlockPos(0, GROUND_Y, 570), Direction.EAST, "longer bridge");
+		// To the right of the crossing: a road, and a corner back to the south
+		hold(Buildings.ROAD);
+		useBlueprint(1, 589, Direction.EAST);
+		roadRow(new BlockPos(10, GROUND_Y, 588), Direction.SOUTH, "road to the east");
+		hold(Buildings.ROAD_CORNER_RIGHT);
+		useBlueprint(9, 587, Direction.EAST);
+		roadRow(new BlockPos(13, GROUND_Y, 590), Direction.WEST, "right corner");
+		hold(Buildings.ROAD);
+		useBlueprint(14, 589, Direction.SOUTH);
+		roadRow(new BlockPos(13, GROUND_Y, 598), Direction.WEST, "road back");
+		hold(Buildings.ROAD_CORNER_LEFT);
+		useBlueprint(-1, 587, Direction.WEST);
+		roadRow(new BlockPos(-5, GROUND_Y, 590), Direction.WEST, "left corner");
+		run("tp @p -10 -44 612 facing 3 -60 588");
+		context.waitTicks(20);
+		context.takeScreenshot(TestScreenshotOptions.of("roads"));
+	}
+
+	private void roadRow(BlockPos middle, Direction side, String what) {
+		for (int i = -2; i <= 2; i++) {
+			BlockState state = state(middle.relative(side, i));
+			check(state.is(Math.abs(i) == 2 ? Blocks.STONE_BRICKS : Blocks.COBBLESTONE), "road row, " + what + " " + i + ": " + state + ", preview: " + shown());
+		}
+	}
+
+	/** Ores and lava where the shaft comes: the player gets the ores, no lava stays inside. An old chest is not dug up. */
+	private void mineOres() {
+		// Creative first: the stone is made around the player
+		run("gamemode creative @p");
+		run("clear @p");
+		load(0, 700);
+		int y = GROUND_Y + 20;
+		run("fill -12 %d 684 12 %d 704 stone".formatted(GROUND_Y + 1, y));
+		run("setblock 0 %d 694 diamond_ore".formatted(y - 6));
+		run("setblock 5 %d 694 diamond_ore".formatted(y - 6));
+		run("fill -1 %1$d 693 1 %1$d 695 lava".formatted(y - 9));
+		run("setblock 0 %d 695 chest".formatted(y - 18));
+		run("tp @p 0.5 %d 700.5".formatted(y + 1));
+		run("gamemode survival @p");
+		run("give @p construction_mod:blueprint[construction_mod:plan=\"construction_mod:mine_entrance\"]");
+		useBlueprint(0, y, 700, Direction.NORTH);
+		check(count(ModContent.BLUEPRINT) == 1 && count(Items.DIAMOND) == 0, "a chest under the ground is not dug up");
+		run("setblock 0 %d 695 stone".formatted(y - 18));
+		useBlueprint(0, y, 700, Direction.NORTH);
+		check(count(ModContent.BLUEPRINT) == 0, "the mine is built");
+		check(count(Items.DIAMOND) == 1, "got the diamond from the shaft, not the one next to it: " + count(Items.DIAMOND));
+		check(state(new BlockPos(5, y - 6, 694)).is(Blocks.DIAMOND_ORE), "the ore next to the shaft stays");
+		check(state(new BlockPos(0, y - 9, 694)).isAir(), "no lava in the shaft");
 	}
 
 	/** A copper golem must bring things from the copper chest to the other chests. */
@@ -377,10 +507,10 @@ public class LookTest implements FabricClientGameTest {
 
 	/** Screenshot of the front, from the left, flying. */
 	private void view(BlockPos front, Direction direction, int distance, String name) {
-		run("gamemode creative @p");
+		run("gamemode spectator @p");
 		BlockPos from = front.relative(direction, -distance).relative(direction.getClockWise(), -distance * 2 / 3);
-		run("tp @p %d %d %d facing %d %d %d".formatted(from.getX(), GROUND_Y + 2 + distance / 2, from.getZ(),
-				front.relative(direction, 3).getX(), GROUND_Y + 2, front.relative(direction, 3).getZ()));
+		run("tp @p %d %d %d facing %d %d %d".formatted(from.getX(), front.getY() + 2 + distance / 2, from.getZ(),
+				front.relative(direction, 3).getX(), front.getY() + 2, front.relative(direction, 3).getZ()));
 		context.waitTicks(25);
 		context.takeScreenshot(TestScreenshotOptions.of(name));
 		run("gamemode survival @p");
@@ -439,7 +569,7 @@ public class LookTest implements FabricClientGameTest {
 		check(count(ModContent.BLUEPRINT) == 2, "free in creative");
 		context.takeScreenshot(TestScreenshotOptions.of("table_creative"));
 		// The most kinds of materials, and the biggest number
-		for (Building building : List.of(Buildings.FARM_HOUSE, Buildings.CASTLE)) {
+		for (Building building : List.of(Buildings.FARM_HOUSE, Buildings.CASTLE, Buildings.LIGHTHOUSE, Buildings.ROAD_CORNER_LEFT)) {
 			context.runOnClient(mc -> ((DraftingTableScreen) mc.gui.screen()).select(Buildings.ALL.indexOf(building)));
 			context.waitTicks(2);
 			context.takeScreenshot(TestScreenshotOptions.of("table_" + building.id().getPath()));
@@ -455,12 +585,16 @@ public class LookTest implements FabricClientGameTest {
 
 	/** Stands at (x, z), right-clicks the ground two blocks ahead. Returns that ground block: the middle of the front. */
 	private BlockPos useBlueprint(int x, int z, Direction direction) {
-		run("tp @p %d.5 -60 %d.5 %d 40".formatted(x, z, (int) direction.toYRot()));
+		return useBlueprint(x, GROUND_Y, z, direction);
+	}
+
+	private BlockPos useBlueprint(int x, int y, int z, Direction direction) {
+		run("tp @p %s %d %s %d 40".formatted(x + 0.5, y + 1, z + 0.5, (int) direction.toYRot()));
 		context.waitTicks(30);
 		world.getConnection().waitForChunksDownload();
 		context.getInput().pressKey(options -> options.keyUse);
 		context.waitTicks(10);
-		return new BlockPos(x, GROUND_Y, z).relative(direction, 2);
+		return new BlockPos(x, y, z).relative(direction, 2);
 	}
 
 	private void run(String command) {

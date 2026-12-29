@@ -4,7 +4,7 @@ Buildings.java can be at least that much (else players could build, break and se
 Run from the project folder:  python3 -I tools/make_buildings.py
 
 Every building: x = width, y = up, z = depth. y 0 is the floor and sits in the ground. The door is in the middle of the
-front, and the front is the highest z (south).
+front, and the front is the highest z (south). Buildings with a floor above y 0 have a part underground (or under water).
 """
 import gzip
 import math
@@ -38,14 +38,16 @@ def payload(v):
 
 
 class Building:
-    def __init__(self, name, width, height, depth):
+    def __init__(self, name, width, height, depth, floor=0, empty=False):
+        """floor = the layer that is level with the ground. empty = leave the world as it is where nothing is set (else air)."""
         self.name = name
         self.size = (width, height, depth)
         # Air everywhere, so grass and flowers inside are cleared
-        self.blocks = {(x, y, z): ("air", ()) for y in range(height) for z in range(depth) for x in range(width)}
+        self.floor = floor
+        self.blocks = {} if empty else {(x, y, z): ("air", ()) for y in range(height) for z in range(depth) for x in range(width)}
 
     def set(self, x, y, z, block, **props):
-        assert (x, y, z) in self.blocks, (x, y, z)
+        assert all(0 <= at < size for at, size in zip((x, y, z), self.size)), (x, y, z)
         self.blocks[x, y, z] = (block, tuple(sorted(props.items())))
 
     def fill(self, x0, y0, z0, x1, y1, z1, block, **props):
@@ -162,12 +164,14 @@ class Building:
         total["logs"] += total.pop("planks", 0) / 4
         costs = {m: math.ceil(total[m]) for m in MATERIALS if total[m] > 0}
         width, height, depth = self.size
-        print(f"{self.name}: {width}, {depth}, {height} |", ", ".join(f"{m} {n}" for m, n in costs.items()),
+        floor = f", floor {self.floor}" if self.floor else ""
+        print(f"{self.name}: {width}, {depth}, {height}{floor} |", ", ".join(f"{m} {n}" for m, n in costs.items()),
               f"| {sum(math.ceil(n / 64) for n in costs.values())} inventory slots")
 
 
-MATERIALS = ("logs", "cobblestone", "coal", "glass", "wool", "iron", "copper", "wheat", "seeds")
-WOODS = ("oak", "spruce")
+MATERIALS = ("logs", "cobblestone", "coal", "glass", "wool", "iron", "copper", "wheat", "seeds", "carrot", "potato", "beetroot_seeds",
+             "books", "obsidian", "sand", "gravel", "red_dye", "white_dye")
+WOODS = ("dark_oak", "oak", "spruce", "birch", "mangrove")
 
 
 def worth(block):
@@ -179,11 +183,13 @@ def worth(block):
                 return {
                     "log": {"logs": 1}, "planks": {"planks": 1}, "stairs": {"planks": f(3, 2)}, "slab": {"planks": f(1, 2)},
                     "fence": {"planks": f(5, 3)}, "fence_gate": {"planks": 4}, "door": {"planks": 2},
-                    "pressure_plate": {"planks": 2}, "trapdoor": {"planks": 3},
+                    "pressure_plate": {"planks": 2}, "trapdoor": {"planks": 3}, "leaves": {},
                 }[block[len(start) + 1:]]
-    if block.startswith("stone_brick"):
+    if block.startswith("stone_brick") or block == "chiseled_stone_bricks":
         n = f(1, 2) if block.endswith("slab") else 1
         return {"cobblestone": n, "coal": f(n) / 8}
+    if block.endswith("_concrete"):
+        return {"sand": f(1, 2), "gravel": f(1, 2), block.replace("concrete", "dye"): f(1, 8)}
     if block.endswith("_bed"):
         return {"wool": 3, "planks": 3}
     if block.endswith("_wool"):
@@ -192,7 +198,7 @@ def worth(block):
         return {"wool": f(2, 3)}
     return {
         "air": {}, "water": {}, "grass_block": {}, "dirt": {}, "dirt_path": {}, "farmland": {},
-        "cobblestone": {"cobblestone": 1}, "cobblestone_stairs": {"cobblestone": 1}, "cobblestone_wall": {"cobblestone": 1},
+        "cobblestone": {"cobblestone": 1}, "cobblestone_stairs": {"cobblestone": 1}, "cobblestone_wall": {"cobblestone": 1}, "cobblestone_slab": {"cobblestone": f(1, 2)},
         "furnace": {"cobblestone": 8}, "smoker": {"cobblestone": 8, "logs": 4},
         "campfire": {"logs": 3, "coal": 2, "planks": f(3, 2)},
         "glass_pane": {"glass": f(6, 16)}, "iron_bars": {"iron": f(6, 16)}, "cauldron": {"iron": 7},
@@ -200,6 +206,10 @@ def worth(block):
         "lantern": {"iron": f(8, 9), "coal": f(1, 4), "planks": f(1, 8)},
         "chest": {"planks": 8}, "copper_chest": {"copper": 8, "planks": 8}, "barrel": {"planks": 7}, "crafting_table": {"planks": 4}, "composter": {"planks": f(7, 2)},
         "ladder": {"planks": f(7, 6)}, "hay_block": {"wheat": 9}, "wheat": {"seeds": 1},
+        "carrots": {"carrot": 1}, "potatoes": {"potato": 1}, "beetroots": {"beetroot_seeds": 1},
+        "glass": {"glass": 1}, "bookshelf": {"books": 3, "planks": 6}, "lectern": {"books": 3, "planks": 8},
+        "blast_furnace": {"iron": 5, "cobblestone": 11, "coal": f(3, 4)}, "smithing_table": {"iron": 2, "planks": 4},
+        "grindstone": {"cobblestone": f(1, 2), "coal": f(1, 16), "planks": 3}, "obsidian": {"obsidian": 1}, "sand": {"sand": 1},
     }[block]
 
 
@@ -624,6 +634,544 @@ def wooden_wall_corner():
     b.save()
 
 
-for make in (starter_hut, big_house, farm_house, castle, restaurant, well, storage_room, stone_wall, stone_wall_corner,
-             stone_wall_gate, wooden_wall, wooden_wall_corner, wooden_wall_gate):
+def mine_entrance():
+    # A hut on top of a shaft with a ladder: floor (y 20) level with the ground
+    b = Building("mine_entrance", 7, 28, 7, floor=20, empty=True)
+    g = 20
+    b.fill(0, g, 0, 6, 27, 6, "air")
+    b.fill(0, g, 0, 6, g, 6, "spruce_planks")
+    b.ring(0, g, 0, 6, g, 6, "cobblestone")
+    b.ring(0, g + 1, 0, 6, g + 1, 6, "cobblestone")
+    b.ring(0, g + 2, 0, 6, g + 3, 6, "spruce_planks")
+    b.corners(0, g + 1, 0, 6, g + 3, 6, "oak_log", axis="y")
+    b.roof_x(0, 6, g + 4, 0, 6, "cobblestone_stairs", "cobblestone", "cobblestone_slab", "spruce_planks")
+    b.door(3, g + 1, 6, "north", "spruce")
+    b.panes((1, g + 2, 6), (5, g + 2, 6), (0, g + 2, 3), (6, g + 2, 3))
+    b.chest(5, g + 1, 2, "west")
+    b.set(5, g + 1, 1, "crafting_table")
+    b.set(1, g + 1, 1, "barrel", facing="up", open="false")
+    b.torch(1, g + 3, 3, "east")
+    b.torch(5, g + 3, 3, "west")
+    # The shaft has stone all around, so no water, lava or gravel comes in. Every 5 blocks a floor, so you can't fall far.
+    b.ring(1, 4, 0, 5, g - 1, 4, "cobblestone")
+    b.fill(2, 4, 1, 4, g - 1, 3, "air")
+    for y in (9, 14):
+        b.fill(2, y, 1, 4, y, 3, "spruce_planks")
+    for y in (7, 12, 17):
+        b.torch(2, y, 2, "east")
+    # The room at the bottom, with doors to three sides: dig on from there
+    b.fill(0, 0, 0, 6, 0, 6, "cobblestone")
+    b.fill(0, 4, 0, 6, 4, 6, "cobblestone")
+    b.ring(0, 1, 0, 6, 3, 6, "cobblestone")
+    b.fill(1, 1, 1, 5, 3, 5, "air")
+    b.corners(1, 1, 1, 5, 3, 5, "oak_log", axis="y")
+    b.door(0, 1, 3, "west", "spruce")
+    b.door(6, 1, 3, "east", "spruce")
+    b.door(3, 1, 6, "south", "spruce")
+    b.chest(1, 1, 2, "east")
+    b.set(5, 1, 2, "furnace", facing="west", lit="false")
+    b.torch(2, 3, 5, "north")
+    b.torch(4, 3, 5, "north")
+    b.ladder(3, 1, g, 1, "south")
+    b.save()
+
+
+def animal_barn():
+    b = Building("animal_barn", 15, 13, 13)
+    b.fill(0, 0, 0, 14, 0, 12, "grass_block", snowy="false")
+    b.ring(0, 0, 0, 14, 0, 12, "cobblestone")
+    b.fill(6, 0, 1, 8, 0, 12, "cobblestone")
+    b.ring(0, 1, 0, 14, 1, 12, "cobblestone")
+    b.ring(0, 2, 0, 14, 4, 12, "mangrove_planks")
+    b.corners(0, 1, 0, 14, 4, 12, "spruce_log", axis="y")
+    b.roof_x(0, 14, 5, 0, 12, "spruce_stairs", "spruce_planks", "spruce_slab", "mangrove_planks")
+    # Four pens with a gate and water, and a path in the middle
+    for x in (5, 9):
+        b.fill(x, 1, 1, x, 1, 11, "oak_fence")
+        for z in (3, 9):
+            b.set(x, 1, z, "oak_fence_gate", facing="west" if x == 5 else "east", in_wall="false", open="false", powered="false")
+    b.fill(1, 1, 6, 4, 1, 6, "oak_fence")
+    b.fill(10, 1, 6, 13, 1, 6, "oak_fence")
+    for x in (1, 13):
+        for z in (1, 11):
+            b.set(x, 0, z, "water", level="0")
+    # Wide gate in the front
+    b.fill(6, 1, 12, 8, 3, 12, "air")
+    for x in (5, 9):
+        b.fill(x, 1, 12, x, 4, 12, "spruce_log", axis="y")
+    for x in (6, 7, 8):
+        b.set(x, 1, 12, "oak_fence_gate", facing="north", in_wall="false", open="false", powered="false")
+    # Hay at the back
+    b.set(6, 1, 1, "hay_block", axis="x")
+    b.set(7, 1, 1, "hay_block", axis="y")
+    b.set(8, 1, 1, "hay_block", axis="z")
+    b.set(7, 2, 1, "hay_block", axis="x")
+    b.chest(8, 1, 2, "west")
+    for z in (3, 9):
+        b.fill(1, 4, z, 13, 4, z, "spruce_log", axis="x")
+        for x in (3, 7, 11):
+            b.lantern(x, 3, z)
+    b.panes(*[(x, 3, z) for x in (0, 14) for z in (2, 4, 8, 10)], (7, 7, 0), (7, 7, 12), (6, 7, 12), (8, 7, 12))
+    b.save()
+
+
+def greenhouse():
+    b = Building("greenhouse", 11, 10, 9)
+    b.fill(0, 0, 0, 10, 0, 8, "farmland", moisture="7")
+    b.ring(0, 0, 0, 10, 0, 8, "stone_bricks")
+    b.ring(0, 1, 0, 10, 1, 8, "stone_bricks")
+    b.ring(0, 2, 0, 10, 3, 8, "glass")
+    b.corners(0, 1, 0, 10, 3, 8, "spruce_log", axis="y")
+    # A glass roof with wooden beams
+    for i in range(5):
+        for z in (i, 8 - i):
+            b.fill(0, 4 + i, z, 10, 4 + i, z, "glass")
+            for x in (0, 5, 10):
+                b.set(x, 4 + i, z, "spruce_log", axis="z")
+        for x in (0, 10):
+            b.fill(x, 4 + i, i + 1, x, 4 + i, 7 - i, "glass") if i < 4 else None
+    b.fill(0, 8, 4, 10, 8, 4, "spruce_log", axis="x")
+    b.fill(5, 0, 1, 5, 0, 7, "dirt_path")
+    b.fill(1, 0, 4, 9, 0, 4, "dirt_path")
+    for x in (3, 7):
+        b.set(x, 0, 4, "water", level="0")
+    b.torch(1, 3, 4, "east")
+    b.torch(9, 3, 4, "west")
+    for xs, zs, crop in ((range(1, 5), range(5, 8), "wheat"), (range(1, 5), range(1, 4), "carrots"),
+                         (range(6, 10), range(5, 8), "potatoes"), (range(6, 10), range(1, 4), "beetroots")):
+        for x in xs:
+            for z in zs:
+                b.set(x, 1, z, crop, age="0")
+    # Path under a full block turns into dirt
+    for x, block, props in ((1, "composter", {"level": "0"}), (9, "barrel", {"facing": "up", "open": "false"})):
+        b.set(x, 0, 4, "dirt")
+        b.set(x, 1, 4, block, **props)
+    b.door(5, 1, 8, "north", "spruce")
+    b.save()
+
+
+def library():
+    b = Building("library", 11, 11, 12)
+    b.fill(0, 0, 0, 10, 0, 11, "spruce_planks")
+    b.ring(0, 0, 0, 10, 0, 10, "cobblestone")
+    b.fill(0, 0, 11, 10, 0, 11, "stone_bricks")
+    b.ring(0, 1, 0, 10, 4, 10, "stone_bricks")
+    b.corners(0, 1, 0, 10, 4, 10, "dark_oak_log", axis="y")
+    b.roof_x(0, 10, 5, 0, 10, "dark_oak_stairs", "dark_oak_planks", "dark_oak_slab", "dark_oak_planks")
+    b.door(5, 1, 10, "north", "dark_oak")
+    for y in (2, 3):
+        b.panes(*[(x, y, 10) for x in (2, 3, 7, 8)], *[(x, y, z) for x in (0, 10) for z in (3, 8)])
+    b.panes((5, 7, 10), (5, 7, 0), (4, 7, 10), (6, 7, 10))
+    # 18 bookshelves, two blocks away from the marked place: an enchanting table there gets to level 30 (it needs 15).
+    # The blocks in between must stay empty.
+    b.fill(3, 1, 1, 7, 2, 1, "bookshelf")
+    for x in (3, 7):
+        b.fill(x, 1, 2, x, 1, 5, "bookshelf")
+    b.fill(4, 0, 2, 6, 0, 5, "dark_oak_planks")
+    b.set(5, 0, 3, "chiseled_stone_bricks")
+    # Reading corners
+    for x, side in ((2, "west"), (8, "east")):
+        b.stairs(x, 1, 8, "dark_oak_stairs", side)
+    b.table(3, 1, 8, "dark_oak")
+    b.table(7, 1, 8, "dark_oak")
+    b.set(1, 1, 1, "lectern", facing="south", has_book="false", powered="false")
+    b.chest(9, 1, 1, "south")
+    for z in (3, 7):
+        b.fill(1, 5, z, 9, 5, z, "dark_oak_log", axis="x")
+        for x in (2, 5, 8):
+            b.lantern(x, 4, z)
+    # Steps to walk to the door and lamps next to it
+    for x in (3, 7):
+        b.set(x, 1, 11, "dark_oak_fence")
+        b.set(x, 2, 11, "lantern", hanging="false", waterlogged="false")
+    b.save()
+
+
+def smithy():
+    b = Building("smithy", 11, 13, 9)
+    b.fill(0, 0, 0, 10, 0, 8, "stone_bricks")
+    b.ring(0, 0, 0, 10, 0, 8, "cobblestone")
+    b.ring(0, 1, 0, 10, 1, 8, "cobblestone")
+    b.ring(0, 2, 0, 10, 3, 8, "stone_bricks")
+    b.corners(0, 1, 0, 10, 3, 8, "spruce_log", axis="y")
+    b.roof_z(0, 10, 4, 0, 8, "cobblestone_stairs", "cobblestone", "cobblestone_slab", "spruce_planks")
+    # The workshop is open in front
+    b.fill(4, 1, 8, 9, 3, 8, "air")
+    for x in (3, 6, 9):
+        b.fill(x, 1, 8, x, 3, 8, "spruce_log", axis="y")
+    # Furnaces with the chimney above. The smoke is a campfire on top, away from anything that burns.
+    b.set(2, 1, 1, "furnace", facing="south", lit="false")
+    b.set(3, 1, 1, "blast_furnace", facing="south", lit="false")
+    b.set(4, 1, 1, "furnace", facing="south", lit="false")
+    b.fill(2, 2, 1, 4, 3, 1, "cobblestone")
+    b.fill(3, 4, 1, 3, 11, 1, "cobblestone")
+    b.set(3, 12, 1, "campfire", facing="north", lit="true", signal_fire="false", waterlogged="false")
+    b.set(6, 1, 1, "smithing_table")
+    b.set(7, 1, 1, "crafting_table")
+    b.set(8, 1, 1, "grindstone", face="floor", facing="south")
+    b.set(9, 1, 1, "barrel", facing="up", open="false")
+    b.set(9, 1, 3, "cauldron")
+    # The place for the anvil
+    b.set(6, 0, 4, "chiseled_stone_bricks")
+    b.chest(1, 1, 4, "east")
+    b.chest(1, 1, 6, "east")
+    b.door(2, 1, 8, "north", "spruce")
+    b.panes((0, 2, 3), (0, 2, 5), (10, 2, 3), (10, 2, 5), (0, 5, 4), (10, 5, 4))
+    for x in (2, 8):
+        b.fill(x, 4, 1, x, 4, 7, "spruce_log", axis="z")
+        b.lantern(x, 3, 5)
+    b.fill(3, 4, 1, 3, 4, 1, "cobblestone")
+    b.save()
+
+
+def nether_portal():
+    # The frame is real; light it yourself with flint and steel
+    b = Building("nether_portal", 10, 9, 7)
+    b.fill(0, 0, 0, 9, 0, 6, "stone_bricks")
+    b.ring(0, 0, 0, 9, 0, 6, "cobblestone")
+    b.fill(3, 0, 3, 6, 4, 3, "obsidian")
+    b.fill(4, 1, 3, 5, 3, 3, "air")
+    # An arch of stone around it
+    for x, side in ((2, "east"), (7, "west")):
+        b.fill(x, 1, 3, x, 5, 3, "stone_bricks")
+        out = 1 if x == 2 else 8
+        b.fill(out, 1, 3, out, 3, 3, "stone_bricks")
+        b.stairs(out, 4, 3, "stone_brick_stairs", side)
+        b.stairs(x, 6, 3, "stone_brick_stairs", side)
+    b.fill(3, 5, 3, 6, 6, 3, "stone_bricks")
+    b.fill(4, 7, 3, 5, 7, 3, "chiseled_stone_bricks")
+    # Four pillars with a fire on top
+    for x in (0, 9):
+        for z in (0, 6):
+            b.fill(x, 1, z, x, 3, z, "stone_bricks")
+            b.set(x, 4, z, "campfire", facing="north", lit="true", signal_fire="false", waterlogged="false")
+    for z in (0, 6):
+        for x in (1, 2, 7, 8):
+            b.set(x, 1, z, "stone_brick_wall")
+    for x in (0, 9):
+        for z in (1, 2, 4, 5):
+            b.set(x, 1, z, "stone_brick_wall")
+    b.save()
+
+
+# --- Roads and bridges. Every open side has the same row: stone bricks, 3 cobblestone, stone bricks. Pieces find each
+# other by it (Placement.goesOn), so keep it the same everywhere.
+
+def road_floor(b, x0, y, z0, x1, z1):
+    b.fill(x0, y, z0, x1, y, z1, "cobblestone")
+
+
+def lamppost(b, x, y, z):
+    b.fill(x, y, z, x, y + 2, z, "spruce_fence")
+    b.set(x, y + 3, z, "lantern", hanging="false", waterlogged="false")
+
+
+def road():
+    b = Building("road", 5, 5, 8)
+    b.fill(0, 0, 0, 4, 0, 7, "stone_bricks")
+    b.fill(1, 0, 0, 3, 0, 7, "cobblestone")
+    lamppost(b, 0, 1, 2)
+    lamppost(b, 4, 1, 6)
+    b.save()
+
+
+def road_corner(name, open_x):
+    b = Building(name, 5, 5, 5)
+    b.fill(0, 0, 0, 4, 0, 4, "stone_bricks")
+    b.fill(1, 0, 1, 3, 0, 4, "cobblestone")
+    b.fill(open_x, 0, 1, open_x, 0, 3, "cobblestone")
+    lamppost(b, 4 - open_x, 1, 0)
+    b.save()
+
+
+def road_corner_right():
+    road_corner("road_corner_right", 4)
+
+
+def road_corner_left():
+    road_corner("road_corner_left", 0)
+
+
+def road_crossing():
+    b = Building("road_crossing", 5, 5, 5)
+    b.fill(0, 0, 0, 4, 0, 4, "cobblestone")
+    b.corners(0, 0, 0, 4, 0, 4, "stone_bricks")
+    b.set(2, 0, 2, "chiseled_stone_bricks")
+    lamppost(b, 0, 1, 0)
+    lamppost(b, 4, 1, 4)
+    b.save()
+
+
+def bridge():
+    # The lowest layer only has the tops of the pillars; Placement makes them longer, down to the ground
+    b = Building("bridge", 5, 5, 8, floor=1, empty=True)
+    b.fill(0, 1, 0, 4, 4, 7, "air")
+    b.fill(0, 1, 0, 4, 1, 7, "stone_bricks")
+    b.fill(1, 1, 0, 3, 1, 7, "cobblestone")
+    for x in (0, 4):
+        b.set(x, 0, 3, "stone_bricks")
+        b.fill(x, 2, 0, x, 2, 7, "stone_brick_wall")
+        b.set(x, 3, 3, "lantern", hanging="false", waterlogged="false")
+    b.save()
+
+
+# --- Just for fun ---
+
+def leaves(b, cx, cy, cz, radius):
+    """A ball of leaves around what is already there."""
+    for x in range(b.size[0]):
+        for y in range(b.size[1]):
+            for z in range(b.size[2]):
+                if (x - cx) ** 2 + ((y - cy) * 1.3) ** 2 + (z - cz) ** 2 <= radius ** 2 + 0.5 and (x, y, z) not in b.blocks:
+                    b.set(x, y, z, "oak_leaves", distance="7", persistent="true", waterlogged="false")
+
+
+def treehouse():
+    b = Building("treehouse", 11, 17, 11, empty=True)
+    b.fill(4, 0, 3, 6, 6, 5, "oak_log", axis="y")
+    # Platform around the trunk, with the house at the back and a balcony in front
+    b.fill(1, 7, 1, 9, 7, 9, "spruce_planks")
+    b.fill(1, 8, 1, 9, 10, 9, "air")
+    b.ring(1, 8, 1, 9, 8, 9, "oak_fence")
+    b.fill(2, 8, 1, 8, 10, 6, "air")
+    b.ring(2, 8, 1, 8, 10, 6, "oak_planks")
+    b.corners(2, 8, 1, 8, 10, 6, "oak_log", axis="y")
+    b.fill(2, 11, 1, 8, 13, 6, "air")
+    b.roof_x(2, 8, 11, 1, 6, "spruce_stairs", "spruce_planks", "spruce_slab", "oak_planks")
+    b.door(5, 8, 6, "north")
+    b.panes((3, 9, 6), (7, 9, 6), (2, 9, 3), (2, 9, 4), (8, 9, 3), (8, 9, 4), (5, 9, 1), (5, 12, 1), (5, 12, 6))
+    b.bed(3, 8, 2, "green")
+    b.chest(7, 8, 2, "west")
+    b.set(7, 8, 3, "crafting_table")
+    b.torch(4, 10, 2, "south")
+    b.torch(6, 10, 2, "south")
+    b.ladder(5, 1, 7, 6, "south")
+    # The house wall stands above the ladder's hole: come up one step further, on the balcony
+    for y in range(1, 8):
+        b.set(5, y, 6, "oak_log", axis="y")
+    b.ladder(5, 1, 7, 7, "south")
+    for x in (1, 9):
+        b.set(x, 9, 9, "lantern", hanging="false", waterlogged="false")
+    # Beams under the platform
+    b.fill(1, 6, 4, 3, 6, 4, "oak_log", axis="x")
+    b.fill(7, 6, 4, 9, 6, 4, "oak_log", axis="x")
+    for at in ((1, 11, 2, 2), (9, 11, 2, 2), (5, 14, 3, 3), (2, 13, 4, 2), (8, 13, 4, 2), (0, 7, 3, 2), (10, 7, 3, 2), (5, 7, 0, 2)):
+        leaves(b, *at)
+    b.save()
+
+
+def pirate_ship():
+    # The back (z 24) points to the player. Floor 2 = the water: the hull goes 3 blocks deep.
+    b = Building("pirate_ship", 9, 21, 25, floor=2, empty=True)
+    half = {3: 0, 4: 1, 5: 2, 6: 3, 23: 3, **{z: 4 for z in range(7, 23)}}
+    inside = {y: {(4 + dx, z) for z, h in half.items() for dx in range(-4, 5) if abs(dx) <= h - max(0, 2 - y)} for y in range(0, 6)}
+    for y, cells in inside.items():
+        for x, z in cells:
+            edge = any((x + dx, z + dz) not in cells for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if edge or (x, z) not in inside.get(y - 1, ()):
+                b.set(x, y, z, "dark_oak_planks" if y < 5 else "spruce_planks") if y < 5 else b.set(x, y, z, "spruce_fence")
+            else:
+                b.set(x, y, z, "spruce_planks" if y == 4 else "air")
+    for x, z in inside[5]:
+        for y in range(6, 9):
+            b.set(x, y, z, "air")
+    # Cabin at the back, with a deck on top
+    for z in range(17, 24):
+        w = half[z]
+        for x in range(4 - w, 5 + w):
+            b.fill(x, 5, z, x, 7, z, "air")
+            if z in (17, 23) or abs(x - 4) == w or (z == 22 and abs(x - 4) == 4):
+                b.fill(x, 5, z, x, 7, z, "dark_oak_planks")
+            b.set(x, 8, z, "spruce_planks")
+            if z == 23 or abs(x - 4) == w or (z == 17 and abs(x - 4) not in (1, 2)):
+                b.set(x, 9, z, "spruce_fence")
+    b.door(4, 5, 17, "south", "spruce")
+    b.panes((2, 6, 23), (3, 6, 23), (5, 6, 23), (6, 6, 23), (0, 6, 20), (8, 6, 20))
+    b.bed(1, 5, 20, "red")
+    b.chest(7, 5, 21, "west")
+    b.table(5, 5, 20, "spruce")
+    b.stairs(6, 5, 20, "spruce_stairs", "east")
+    b.lantern(4, 7, 20)
+    b.ladder(6, 5, 8, 16, "north")
+    b.set(6, 9, 17, "air")
+    b.set(4, 9, 23, "air")
+    # A ladder up from the water
+    b.fill(4, 2, 23, 4, 7, 23, "dark_oak_planks")
+    b.ladder(4, 2, 8, 24, "south")
+    # Masts with sails, a flag and a bowsprit
+    for z, top in ((8, 16), (14, 18)):
+        b.fill(4, 1, z, 4, top, z, "spruce_log", axis="y")
+        for y0, y1, w in ((8, 11, 3), (13, 15, 2)):
+            b.fill(4 - w, y1 + 1, z - 1, 4 + w, y1 + 1, z - 1, "spruce_log", axis="x")
+            b.fill(4 - w, y0, z - 1, 4 + w, y1, z - 1, "white_wool")
+    b.fill(4, 19, 14, 4, 20, 14, "spruce_fence")
+    b.fill(4, 19, 15, 4, 20, 17, "black_wool")
+    b.fill(4, 5, 0, 4, 5, 4, "spruce_log", axis="z")
+    b.set(4, 4, 2, "lantern", hanging="true", waterlogged="false")
+    # The hold below the deck
+    b.ladder(4, 1, 4, 15, "south")
+    for z in (11, 12):
+        b.set(2, 1, z, "barrel", facing="up", open="false")
+    b.set(2, 2, 11, "barrel", facing="up", open="false")
+    b.chest(6, 1, 11, "west")
+    b.chest(6, 1, 18, "west")
+    b.lantern(4, 3, 11)
+    b.lantern(4, 3, 19)
+    b.save()
+
+
+def disk(radius):
+    """Cells (x, z) around (4, 4)."""
+    most = {1: 2, 3: 10, 4: 17}[radius]
+    return {(4 + x, 4 + z) for x in range(-4, 5) for z in range(-4, 5) if x * x + z * z <= most}
+
+
+def lighthouse():
+    b = Building("lighthouse", 9, 26, 9, empty=True)
+
+    def layer(y, radius, wall, middle="air"):
+        cells = disk(radius)
+        for x, z in cells:
+            edge = any((x + dx, z + dz) not in cells for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            b.set(x, y, z, wall if edge else middle)
+
+    layer(0, 4, "stone_bricks", "spruce_planks")
+    for y in range(1, 5):
+        layer(y, 4, "stone_bricks")
+    layer(5, 4, "stone_bricks", "stone_bricks")
+    for y in range(5, 18):
+        layer(y, 3, "stone_bricks" if y == 5 else "red_concrete" if (y - 6) // 3 % 2 == 0 else "white_concrete",
+              "spruce_planks" if y in (5, 11) else "air")
+    b.fill(4, 1, 1, 4, 4, 1, "stone_bricks")
+    layer(18, 4, "stone_bricks", "stone_bricks")
+    for y in (19, 20, 21, 22):
+        layer(y, 4, "spruce_fence" if y == 19 else "air")
+    # The light: a fire behind glass
+    b.ring(3, 19, 3, 5, 21, 5, "glass")
+    b.set(4, 19, 4, "campfire", facing="north", lit="true", signal_fire="false", waterlogged="false")
+    layer(22, 3, "spruce_planks", "spruce_planks")
+    b.fill(3, 23, 3, 5, 23, 5, "spruce_planks")
+    b.set(4, 24, 4, "spruce_planks")
+    b.set(4, 25, 4, "spruce_fence")
+    b.ladder(4, 1, 18, 2, "south")
+    b.door(4, 1, 8, "north", "spruce")
+    b.panes((1, 9, 4), (7, 9, 4), (1, 15, 4), (7, 15, 4), (0, 2, 4), (8, 2, 4), (4, 9, 7), (4, 15, 7))
+    b.torch(4, 3, 7, "north")
+    b.torch(4, 7, 6, "north")
+    b.torch(4, 13, 6, "north")
+    b.chest(2, 1, 5, "east")
+    b.set(6, 1, 5, "barrel", facing="up", open="false")
+    b.save()
+
+
+def windmill():
+    b = Building("windmill", 13, 16, 8, empty=True)
+    b.fill(3, 0, 0, 9, 14, 6, "air")
+    b.fill(3, 0, 0, 9, 0, 6, "spruce_planks")
+    b.ring(3, 0, 0, 9, 0, 6, "cobblestone")
+    b.ring(3, 1, 0, 9, 3, 6, "stone_bricks")
+    b.ring(3, 4, 0, 9, 10, 6, "birch_planks")
+    b.corners(3, 1, 0, 9, 10, 6, "spruce_log", axis="y")
+    b.fill(4, 5, 1, 8, 5, 5, "spruce_planks")
+    b.roof_x(3, 9, 11, 0, 6, "spruce_stairs", "spruce_planks", "spruce_slab", "birch_planks")
+    # The sails: 5 long, wool on one side
+    b.fill(1, 4, 7, 11, 14, 7, "air")
+    b.set(6, 9, 7, "spruce_log", axis="z")
+    b.set(6, 9, 6, "spruce_log", axis="z")
+    for i in range(1, 6):
+        for x, y, wx, wy in ((6, 9 + i, 7, 9 + i), (6 + i, 9, 6 + i, 8), (6, 9 - i, 5, 9 - i), (6 - i, 9, 6 - i, 10)):
+            b.set(x, y, 7, "spruce_fence")
+            if i > 1:
+                b.set(wx, wy, 7, "white_wool")
+    b.fill(3, 1, 7, 9, 3, 7, "air")
+    b.door(6, 1, 6, "north", "spruce")
+    b.panes((4, 2, 6), (8, 2, 6), *[(x, y, 3) for x in (3, 9) for y in (2, 7)], (6, 7, 0), (6, 2, 0))
+    # The mill stone, sacks of grain and a loft
+    b.set(6, 1, 2, "grindstone", face="floor", facing="south")
+    b.set(4, 1, 1, "hay_block", axis="y")
+    b.set(4, 1, 2, "hay_block", axis="x")
+    b.set(4, 2, 1, "hay_block", axis="z")
+    b.set(8, 1, 4, "barrel", facing="up", open="false")
+    b.set(8, 1, 5, "crafting_table")
+    b.ladder(8, 1, 5, 1, "south")
+    b.chest(4, 6, 1, "south")
+    b.bed(5, 6, 1, "white")
+    b.lantern(6, 4, 4)
+    b.torch(6, 8, 1, "south")
+    b.save()
+
+
+def watchtower():
+    b = Building("watchtower", 5, 14, 5)
+    b.fill(0, 0, 0, 4, 0, 4, "cobblestone")
+    b.corners(0, 1, 0, 4, 11, 4, "spruce_log", axis="y")
+    for y in (3, 6):
+        for i in (1, 2, 3):
+            for x, z in ((i, 0), (0, i), (4, i)) + (((i, 4),) if y == 6 else ()):
+                b.set(x, y, z, "oak_fence")
+    b.fill(0, 8, 0, 4, 8, 4, "oak_planks")
+    b.corners(0, 8, 0, 4, 8, 4, "spruce_log", axis="y")
+    for i in (1, 2, 3):
+        for x, z in ((i, 0), (i, 4), (0, i), (4, i)):
+            b.set(x, 9, z, "oak_fence")
+    # The ladder hangs on a post in the middle
+    b.fill(2, 1, 1, 2, 7, 1, "spruce_log", axis="y")
+    b.ladder(2, 1, 8, 2, "south")
+    b.fill(0, 12, 0, 4, 12, 4, "spruce_slab", type="bottom", waterlogged="false")
+    b.fill(1, 12, 1, 3, 12, 3, "spruce_planks")
+    b.fill(1, 13, 1, 3, 13, 3, "spruce_slab", type="bottom", waterlogged="false")
+    b.lantern(2, 11, 2)
+    b.chest(1, 9, 1, "south")
+    b.set(1, 1, 3, "torch")
+    b.set(3, 1, 3, "torch")
+    b.save()
+
+
+def arena():
+    s = 17
+    b = Building("arena", s, 7, s)
+    sides = ("west", "east", "north", "south")
+    for x in range(s):
+        for z in range(s):
+            to_edge = (x, s - 1 - x, z, s - 1 - z)
+            r = min(to_edge)
+            side = sides[to_edge.index(r)]
+            corner = to_edge.count(r) > 1
+            b.set(x, 0, z, "sand" if r >= 4 else "cobblestone")
+            if r == 0:
+                b.fill(x, 1, z, x, 3, z, "stone_bricks")
+                if (x + z) % 2 == 0:
+                    b.set(x, 4, z, "stone_brick_wall")
+            elif r in (1, 2):
+                # Two rows of seats
+                y = 3 - r
+                b.fill(x, 1, z, x, y, z, "cobblestone")
+                b.set(x, y, z, "stone_bricks") if corner else b.stairs(x, y, z, "stone_brick_stairs", side)
+            elif r == 3:
+                b.fill(x, 1, z, x, 2, z, "spruce_fence")
+    # Ways in at the front and the back, with gates to close the ring
+    for z0, z1, gate in ((13, 16, 13), (0, 3, 3)):
+        b.fill(7, 1, z0, 9, 4, z1, "air")
+        for x in (6, 10):
+            b.fill(x, 1, z0, x, 3, z1, "stone_bricks")
+        for x in (7, 8, 9):
+            for y in (1, 2):
+                b.set(x, y, gate, "spruce_fence_gate", facing="north", in_wall="false", open="false", powered="false")
+    for x in (0, 16):
+        for z in (0, 16):
+            b.fill(x, 4, z, x, 5, z, "stone_bricks")
+            b.set(x, 6, z, "torch")
+    for x in (6, 10):
+        for z in (3, 13):
+            b.set(x, 4, z, "torch")
+    for x, z in ((3, 3), (13, 3), (3, 13), (13, 13)):
+        b.fill(x, 1, z, x, 3, z, "spruce_log", axis="y")
+        b.set(x, 4, z, "torch")
+    b.save()
+
+
+for make in (starter_hut, big_house, farm_house, castle, restaurant, well, storage_room, mine_entrance, animal_barn, greenhouse,
+             library, smithy, nether_portal, stone_wall, stone_wall_corner, stone_wall_gate, wooden_wall, wooden_wall_corner,
+             wooden_wall_gate, road, road_corner_right, road_corner_left, road_crossing, bridge, treehouse, pirate_ship,
+             lighthouse, windmill, watchtower, arena):
     make()

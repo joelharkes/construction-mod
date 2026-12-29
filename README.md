@@ -13,7 +13,11 @@ A Minecraft (Fabric, 26.2) mod that adds **blueprints**: items that build a whol
    Small hills are fine.
 4. Want to look around first? Sneak + right-click holds the preview still.
 
-Buildings: Starter Hut, Big House, Farm House, Castle, Restaurant, Well and Storage Room (made for a copper golem that sorts your chests).
+Buildings: Starter Hut, Big House, Farm House, Castle, Restaurant, Well, Storage Room (made for a copper golem that sorts your
+chests), Mine Entrance, Animal Barn, Greenhouse, Enchanting Library, Smithy, Nether Portal Shrine, Treehouse, Pirate Ship (point at
+water), Lighthouse, Windmill, Watchtower and Arena.
+
+**Roads and bridges:** Road, corners, crossing and Bridge. Point at the end of a road and the next piece joins it.
 
 **Walls:** Stone Wall and Wooden Wall, each with a corner and a gate. Stand outside and click the ground right beside the end of a
 wall: the next piece slides against it.

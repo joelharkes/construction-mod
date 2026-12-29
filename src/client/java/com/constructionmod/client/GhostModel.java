@@ -119,10 +119,6 @@ final class GhostModel {
 				shade * (color >> 16 & 255), shade * (color >> 8 & 255), shade * (color & 255)));
 	}
 
-	int faceCount() {
-		return faces.size();
-	}
-
 	/** Draws it with its origin at (x, y, z), in the colours times red/green/blue (0 to 1). */
 	void draw(PoseStack.Pose pose, VertexConsumer buffer, float x, float y, float z, float red, float green, float blue, int alpha) {
 		Vector3f at = new Vector3f();

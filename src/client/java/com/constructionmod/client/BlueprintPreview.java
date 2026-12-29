@@ -60,6 +60,8 @@ public final class BlueprintPreview {
 	private static final double REACH = 24;
 	/** The world can change while you look at the same place: check again after this many ticks. */
 	private static final int CHECK_EVERY = 5;
+	/** After building in creative you still hold the blueprint: first show the new building, not a red preview over it. */
+	private static final int HIDE_AFTER_BUILDING = 40;
 	private static final int ALPHA = 150;
 	private static final int MAX_MARKED_BLOCKS = 16;
 	private static final DustParticleOptions RED_DUST = new DustParticleOptions(0xFF3030, 1.0f);
@@ -79,6 +81,7 @@ public final class BlueprintPreview {
 	private static @Nullable Placement placement;
 	private static @Nullable Level pinnedIn;
 	private static int ticks;
+	private static int hiddenTicks;
 
 	private BlueprintPreview() {
 	}
@@ -121,7 +124,8 @@ public final class BlueprintPreview {
 				|| !target.ground().closerThan(player.blockPosition(), BuildingPlacer.MAX_DISTANCE))) {
 			clear();
 		}
-		if (building == null) {
+		if (building == null || hiddenTicks > 0) {
+			hiddenTicks = Math.max(0, hiddenTicks - 1);
 			clear();
 			return;
 		}
@@ -154,7 +158,9 @@ public final class BlueprintPreview {
 
 	private static @Nullable Target pointAt(LocalPlayer player, Building building, InteractionHand hand) {
 		Vec3 eye = player.getEyePosition();
-		ClipContext.Fluid fluid = building.kind() == Building.Kind.SHIP ? ClipContext.Fluid.SOURCE_ONLY : ClipContext.Fluid.NONE;
+		// Ships and bridges go on the water, not on the bottom
+		boolean onWater = building.kind() == Building.Kind.SHIP || building.kind() == Building.Kind.BRIDGE;
+		ClipContext.Fluid fluid = onWater ? ClipContext.Fluid.SOURCE_ONLY : ClipContext.Fluid.NONE;
 		BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(player.getViewVector(1).scale(REACH)), ClipContext.Block.OUTLINE, fluid, player));
 		if (hit.getType() != HitResult.Type.BLOCK) {
 			return null;
@@ -187,6 +193,7 @@ public final class BlueprintPreview {
 		ClientPlayNetworking.send(new BuildPayload(hand, target.ground(), target.direction()));
 		if (placement.problem() == null) {
 			clear();
+			hiddenTicks = HIDE_AFTER_BUILDING;
 		}
 	}
 

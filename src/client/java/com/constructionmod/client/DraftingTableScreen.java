@@ -15,6 +15,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -27,12 +28,15 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 	private static final int WIDTH = 278;
 	private static final int HEIGHT = 220;
 
-	/** The list has room for 15 buildings (3 next to each other); more needs scrolling. */
+	/** This many rows fit; the rest is reached with the mouse wheel or the scroll bar. */
 	private static final int LIST_COLUMNS = 3;
 	private static final int LIST_ROWS = 5;
 	private static final int LIST_X = 8;
 	private static final int LIST_Y = 18;
 	private static final int LIST_ENTRY = 21;
+	private static final int LIST_HEIGHT = LIST_ROWS * LIST_ENTRY - 1;
+	private static final int BAR_X = 72;
+	private static final int BAR_WIDTH = 5;
 	private static final int INFO_X = 82;
 	private static final int COST_Y = 56;
 	private static final int COST_SPACING = 47;
@@ -45,6 +49,9 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 	private static final int BAD = 0xFFC03030;
 
 	private int selected;
+	/** The first row shown. */
+	private int scroll;
+	private boolean draggingBar;
 	private Button makeButton;
 
 	public DraftingTableScreen(DraftingTableMenu menu, Inventory inventory, Component title) {
@@ -78,13 +85,17 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 		graphics.fill(x0 + 1, y0 + 1, x0 + 3, y0 + HEIGHT - 2, 0xFFFFFFFF);
 		graphics.fill(x0 + 3, y0 + HEIGHT - 3, x0 + WIDTH - 1, y0 + HEIGHT - 1, 0xFF555555);
 		graphics.fill(x0 + WIDTH - 3, y0 + 3, x0 + WIDTH - 1, y0 + HEIGHT - 1, 0xFF555555);
-		// Line between the list and the info
-		graphics.fill(x0 + INFO_X - 6, y0 + LIST_Y, x0 + INFO_X - 5, y0 + LIST_Y + LIST_ROWS * LIST_ENTRY - 1, 0xFF8B8B8B);
+		// Scroll bar, between the list and the info
+		int barLength = LIST_HEIGHT * LIST_ROWS / rows();
+		int barY = y0 + LIST_Y + (LIST_HEIGHT - barLength) * scroll / Math.max(1, maxScroll());
+		graphics.fill(x0 + BAR_X, y0 + LIST_Y, x0 + BAR_X + BAR_WIDTH, y0 + LIST_Y + LIST_HEIGHT, 0xFF8B8B8B);
+		graphics.fill(x0 + BAR_X, barY, x0 + BAR_X + BAR_WIDTH, barY + barLength, 0xFFFFFFFF);
+		graphics.fill(x0 + BAR_X + 1, barY + 1, x0 + BAR_X + BAR_WIDTH, barY + barLength, 0xFF555555);
 
 		for (Slot slot : menu.slots) {
 			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x0 + slot.x - 1, y0 + slot.y - 1, 18, 18);
 		}
-		for (int i = 0; i < Buildings.ALL.size(); i++) {
+		for (int i = firstShown(); i < endShown(); i++) {
 			int bx = entryX(i);
 			int by = entryY(i);
 			int color = i == selected ? 0xFFFFFFFF : isOverEntry(i, mouseX, mouseY) ? 0xFFDDDDDD : 0xFF8B8B8B;
@@ -119,7 +130,7 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 	@Override
 	protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		super.extractTooltip(graphics, mouseX, mouseY);
-		for (int i = 0; i < Buildings.ALL.size(); i++) {
+		for (int i = firstShown(); i < endShown(); i++) {
 			if (isOverEntry(i, mouseX, mouseY)) {
 				graphics.setTooltipForNextFrame(font, Buildings.ALL.get(i).name(), mouseX, mouseY);
 			}
@@ -136,12 +147,32 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 		}
 	}
 
+	private static int rows() {
+		return Math.max(LIST_ROWS, Mth.positiveCeilDiv(Buildings.ALL.size(), LIST_COLUMNS));
+	}
+
+	private static int maxScroll() {
+		return rows() - LIST_ROWS;
+	}
+
+	private int firstShown() {
+		return scroll * LIST_COLUMNS;
+	}
+
+	private int endShown() {
+		return Math.min(Buildings.ALL.size(), firstShown() + LIST_ROWS * LIST_COLUMNS);
+	}
+
+	private void scrollTo(int row) {
+		scroll = Mth.clamp(row, 0, maxScroll());
+	}
+
 	private int entryX(int index) {
 		return leftPos + LIST_X + index % LIST_COLUMNS * LIST_ENTRY;
 	}
 
 	private int entryY(int index) {
-		return topPos + LIST_Y + index / LIST_COLUMNS * LIST_ENTRY;
+		return topPos + LIST_Y + (index / LIST_COLUMNS - scroll) * LIST_ENTRY;
 	}
 
 	/** Place of a cost inside the panel. */
@@ -162,11 +193,52 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 	/** Picks a building in the list (also used by the screenshot test). */
 	public void select(int index) {
 		selected = index;
+		int row = index / LIST_COLUMNS;
+		scrollTo(Mth.clamp(scroll, row - LIST_ROWS + 1, row));
+	}
+
+	private boolean isOverList(double mouseX, double mouseY) {
+		return mouseX >= leftPos + LIST_X && mouseX < leftPos + BAR_X + BAR_WIDTH && mouseY >= topPos + LIST_Y && mouseY < topPos + LIST_Y + LIST_HEIGHT;
+	}
+
+	private void dragBar(double mouseY) {
+		int barLength = LIST_HEIGHT * LIST_ROWS / rows();
+		double part = (mouseY - topPos - LIST_Y - barLength / 2.0) / Math.max(1, LIST_HEIGHT - barLength);
+		scrollTo((int) Math.round(part * maxScroll()));
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (isOverList(mouseX, mouseY) && scrollY != 0) {
+			scrollTo(scroll - (int) Math.signum(scrollY));
+			return true;
+		}
+		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (draggingBar) {
+			dragBar(event.y());
+			return true;
+		}
+		return super.mouseDragged(event, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		draggingBar = false;
+		return super.mouseReleased(event);
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		for (int i = 0; i < Buildings.ALL.size(); i++) {
+		if (isOverList(event.x(), event.y()) && event.x() >= leftPos + BAR_X) {
+			draggingBar = true;
+			dragBar(event.y());
+			return true;
+		}
+		for (int i = firstShown(); i < endShown(); i++) {
 			if (isOverEntry(i, event.x(), event.y())) {
 				select(i);
 				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));

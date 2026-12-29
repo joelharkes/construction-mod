@@ -14,7 +14,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -95,13 +95,16 @@ public record Placement(BlockPos origin, Rotation rotation, BoundingBox box, @Nu
 				yield first;
 			}
 			case ROAD, BRIDGE -> {
-				// Look for the end of a road just before or just behind the clicked block, and go on from there
-				for (int forward = 0; forward <= shape.size().getZ(); forward++) {
-					for (int step = 0; step <= width / 2; step++) {
-						for (int shift : new int[] {step, -step}) {
-							BlockPos moved = origin.relative(away, forward).relative(away.getClockWise(), shift);
-							if (finder.goesOn(moved)) {
-								yield finder.check(moved);
+				// Look for the end of a road just before or just behind the clicked block, and go on from there.
+				// Also lower down: a click can hit a lamppost or the side of a bridge.
+				for (int down = 0; down < shape.size().getY() - building.floor(); down++) {
+					for (int forward = 0; forward <= shape.size().getZ(); forward++) {
+						for (int step = 0; step <= width / 2; step++) {
+							for (int shift : new int[] {step, -step}) {
+								BlockPos moved = origin.below(down).relative(away, forward).relative(away.getClockWise(), shift);
+								if (finder.goesOn(moved)) {
+									yield finder.check(moved);
+								}
 							}
 						}
 					}
@@ -187,7 +190,8 @@ public record Placement(BlockPos origin, Rotation rotation, BoundingBox box, @Nu
 						if (shape.get(x, y, z) != null) {
 							BlockState state = level.getBlockState(column.above(y));
 							boolean dig = !state.hasBlockEntity() && (state.is(GROUND) || state.is(UNDERGROUND));
-							if (!canClear(state) && !dig && !(wet && isWater(state))) {
+							// Water and lava too: underground parts have walls all around, so nothing flows in
+							if (!canClear(state) && !dig && !isWater(state) && !(state.getBlock() instanceof LiquidBlock)) {
 								blocked.add(column.above(y));
 							}
 						}
@@ -213,8 +217,9 @@ public record Placement(BlockPos origin, Rotation rotation, BoundingBox box, @Nu
 					}
 					BlockState bottom = shape.get(x, floor, z);
 					if (building.kind() == Building.Kind.BRIDGE) {
-						if (bottom != null && bottom.is(Blocks.STONE_BRICKS)) {
-							addPillar(column.above(floor), foundation);
+						// Its lowest layer only has the tops of the pillars
+						if (shape.get(x, 0, z) != null) {
+							addPillar(column, foundation);
 						}
 					} else if (building.kind() != Building.Kind.SHIP && bottom != null && shape.get(x, floor - 1, z) == null) {
 						tooSteep |= !fill(column.above(floor), maxSlope, blocked, foundation);

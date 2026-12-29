@@ -32,6 +32,33 @@ public final class Buildings {
 			logs(10), cobblestone(24), coal(1), iron(1));
 	public static final Building STORAGE_ROOM = building("storage_room", 13, 11, 11,
 			logs(270), cobblestone(90), glass(4), coal(2), iron(4), Cost.of(Items.COPPER_INGOT, 8));
+	/** Its shaft goes 20 deep. */
+	public static final Building MINE_ENTRANCE = building("mine_entrance", 7, 7, 28, 20, Building.Kind.HOUSE,
+			logs(65), cobblestone(510), glass(2), coal(3));
+	public static final Building ANIMAL_BARN = building("animal_barn", 15, 13, 13,
+			logs(200), cobblestone(130), glass(5), coal(2), iron(6), Cost.of(Items.WHEAT, 36));
+	public static final Building GREENHOUSE = building("greenhouse", 11, 9, 10,
+			logs(55), cobblestone(70), glass(160), coal(10), Cost.of(Items.WHEAT_SEEDS, 12), Cost.of(Items.CARROT, 12),
+			Cost.of(Items.POTATO, 12), Cost.of(Items.BEETROOT_SEEDS, 12));
+	public static final Building LIBRARY = building("library", 11, 12, 11,
+			logs(150), cobblestone(180), glass(8), coal(20), iron(8), Cost.of(Items.BOOK, 57));
+	public static final Building SMITHY = building("smithy", 11, 9, 13,
+			logs(60), cobblestone(315), glass(3), coal(18), iron(16));
+	public static final Building NETHER_PORTAL = building("nether_portal", 10, 7, 9,
+			logs(15), cobblestone(125), coal(20), Cost.of(Items.OBSIDIAN, 14));
+	public static final Building TREEHOUSE = building("treehouse", 11, 11, 17,
+			logs(160), glass(4), wool(3), coal(1), iron(2));
+	public static final Building PIRATE_SHIP = building("pirate_ship", 9, 25, 21, 2, Building.Kind.SHIP,
+			logs(235), glass(3), wool(95), coal(2), iron(4));
+	public static final Building LIGHTHOUSE = building("lighthouse", 9, 9, 26,
+			logs(55), cobblestone(195), glass(28), coal(28), Cost.of(Items.SAND, 94), Cost.of(Items.GRAVEL, 94),
+			Cost.of(Items.DYE.pick(DyeColor.RED), 12), Cost.of(Items.DYE.pick(DyeColor.WHITE), 12));
+	public static final Building WINDMILL = building("windmill", 13, 8, 16,
+			logs(130), cobblestone(80), glass(3), wool(19), coal(8), iron(1), Cost.of(Items.WHEAT, 27));
+	public static final Building WATCHTOWER = building("watchtower", 5, 5, 14,
+			logs(80), cobblestone(25), coal(1), iron(1));
+	public static final Building ARENA = building("arena", 17, 17, 7,
+			logs(50), cobblestone(585), coal(45), Cost.of(Items.SAND, 81));
 	public static final Building STONE_WALL = wall("stone_wall", 8, 2, 6,
 			cobblestone(76), coal(6));
 	public static final Building STONE_WALL_CORNER = wall("stone_wall_corner", 5, 5, 8,
@@ -45,8 +72,23 @@ public final class Buildings {
 	public static final Building WOODEN_WALL_GATE = wall("wooden_wall_gate", 8, 1, 7,
 			logs(24), cobblestone(8), coal(1));
 
-	public static final List<Building> ALL = List.of(STARTER_HUT, BIG_HOUSE, FARM_HOUSE, CASTLE, RESTAURANT, WELL, STORAGE_ROOM,
-			STONE_WALL, STONE_WALL_CORNER, STONE_WALL_GATE, WOODEN_WALL, WOODEN_WALL_CORNER, WOODEN_WALL_GATE);
+	public static final Building ROAD = building("road", 5, 8, 5, 0, Building.Kind.ROAD,
+			logs(3), cobblestone(40), coal(3), iron(2));
+	public static final Building ROAD_CROSSING = building("road_crossing", 5, 5, 5, 0, Building.Kind.ROAD,
+			logs(3), cobblestone(25), coal(2), iron(2));
+	public static final Building BRIDGE = building("bridge", 5, 8, 5, 1, Building.Kind.BRIDGE,
+			logs(1), cobblestone(58), coal(5), iron(2));
+	public static final Building ROAD_CORNER_RIGHT = building("road_corner_right", 5, 5, 5, 0, Building.Kind.ROAD,
+			logs(2), cobblestone(25), coal(2), iron(1));
+	public static final Building ROAD_CORNER_LEFT = building("road_corner_left", 5, 5, 5, 0, Building.Kind.ROAD,
+			logs(2), cobblestone(25), coal(2), iron(1));
+
+	public static final List<Building> ALL = List.of(
+			STARTER_HUT, BIG_HOUSE, FARM_HOUSE, CASTLE, RESTAURANT, WELL,
+			STORAGE_ROOM, MINE_ENTRANCE, ANIMAL_BARN, GREENHOUSE, LIBRARY, SMITHY,
+			NETHER_PORTAL, TREEHOUSE, PIRATE_SHIP, LIGHTHOUSE, WINDMILL, WATCHTOWER,
+			ARENA, STONE_WALL, STONE_WALL_CORNER, STONE_WALL_GATE, WOODEN_WALL, WOODEN_WALL_CORNER,
+			WOODEN_WALL_GATE, ROAD, ROAD_CROSSING, BRIDGE, ROAD_CORNER_RIGHT, ROAD_CORNER_LEFT);
 
 	private Buildings() {
 	}
@@ -61,12 +103,16 @@ public final class Buildings {
 	}
 
 	private static Building building(String name, int width, int depth, int height, Cost... cost) {
-		return new Building(ConstructionMod.id(name), width, depth, height, 0, Building.Kind.HOUSE, List.of(cost));
+		return building(name, width, depth, height, 0, Building.Kind.HOUSE, cost);
+	}
+
+	private static Building building(String name, int width, int depth, int height, int floor, Building.Kind kind, Cost... cost) {
+		return new Building(ConstructionMod.id(name), width, depth, height, floor, kind, List.of(cost));
 	}
 
 	/** A wall piece: the next one slides against it. */
 	private static Building wall(String name, int width, int depth, int height, Cost... cost) {
-		return new Building(ConstructionMod.id(name), width, depth, height, 0, Building.Kind.WALL, List.of(cost));
+		return building(name, width, depth, height, 0, Building.Kind.WALL, cost);
 	}
 
 	private static Cost logs(int count) {

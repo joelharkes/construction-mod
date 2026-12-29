@@ -16,7 +16,7 @@ building is built there.
 ### Blueprints
 - **Live preview:** while you hold a blueprint you see the building where you point (up to 24 blocks away), see-through:
   green if it fits, red if not, with a message why. Hills, foundations and sliding walls are included: what you see is what
-  you get. Chests and beds are not drawn in the preview.
+  you get. Chests and beds are not drawn in the preview. After building it is gone for 2 seconds, so you see the result.
 - **Right-click** builds what you see, with its door facing you. The floor replaces the top layer of the ground, so you walk
   straight in.
 - **Sneak + right-click** pins the preview, so you can walk around it. Right-click builds it, sneak + right-click lets go.
@@ -32,11 +32,17 @@ building is built there.
     gap could be someone's roof. Dug blocks are gone.
   - Where the ground is lower there comes a foundation: cobblestone on the outside, dirt inside.
   - Up to 4 blocks up or down, or a third of the building's longest side if that is more (Castle: 7). More: "too steep".
+- **Roads and bridges line up:** point at the end of a road, a crossing or a bridge (also a bit beside it) and the next piece
+  goes on from there, at the same height. Every open side has the same row of blocks; that is how they find each other.
+  A bridge goes over water and gaps, with a pillar every 8 blocks down to the ground (if that is within 24 blocks).
+- **The Pirate Ship lies in the water:** point at the water. The back with the ladder is towards you. It digs into a shallow bottom.
+- **Below the ground (Mine Entrance):** the shaft also digs through ores, water and lava; its stone walls keep the rest out.
+  You get what the ores drop (as with an iron pickaxe). A chest or someone's cellar in the way: refused.
 - **Wall pieces slide:** when a wall or corner doesn't fit where you click, it moves sideways until it does (the clicked block
   stays inside). So click the ground right beside the end of a wall, in line with its front, and the next piece touches it.
 
 ### Drafting Table
-- Lists the buildings with their size and price. You pay with materials from your inventory; any wood and any wool color
+- Lists the buildings with their size and price (scroll with the mouse wheel or the bar). You pay with materials from your inventory; any wood and any wool color
   count. Free in creative.
 - Recipe: 3 paper on top, then planks, a crafting table, planks, and planks in the two bottom corners.
 - A price is at least what the blocks of the building are worth, so building and breaking it down gives no profit.
@@ -57,6 +63,22 @@ building is built there.
 | Wooden Wall | 8 × 1, 5 high | 20 logs, 8 cobblestone | |
 | Wooden Wall Corner | 3 × 3, 8 high | 32 logs, 9 cobblestone | lookout with a ladder |
 | Wooden Wall Gate | 8 × 1, 7 high | 24 logs, 8 cobblestone, 1 coal | double doors, torches |
+| Mine Entrance | 7 × 7, 8 high, 20 deep | 65 logs, 510 cobblestone, 2 glass, 3 coal | ladder shaft with floors, a room at the bottom with doors to 3 sides |
+| Animal Barn | 15 × 13, 13 high | 200 logs, 130 cobblestone, 5 glass, 2 coal, 6 iron, 36 wheat | 4 pens with gates and water, hay |
+| Greenhouse | 11 × 9, 10 high | 55 logs, 70 cobblestone, 160 glass, 10 coal, 12 each of wheat seeds, carrots, potatoes, beetroot seeds | 4 crops, water, composter |
+| Enchanting Library | 11 × 12, 11 high | 150 logs, 180 cobblestone, 8 glass, 20 coal, 8 iron, 57 books | 18 bookshelves around a marked place for your enchanting table (level 30), lectern |
+| Smithy | 11 × 9, 13 high | 60 logs, 315 cobblestone, 3 glass, 18 coal, 16 iron | furnaces, blast furnace, smithing table, grindstone, marked place for your anvil |
+| Nether Portal Shrine | 10 × 7, 9 high | 15 logs, 125 cobblestone, 20 coal, 14 obsidian | a real portal frame; light it yourself |
+| Treehouse | 11 × 11, 17 high | 160 logs, 4 glass, 3 wool, 1 coal, 2 iron | ladder, balcony, bed |
+| Pirate Ship | 9 × 25, 19 above the water | 235 logs, 3 glass, 95 wool, 2 coal, 4 iron | cabin with bed, hold, 2 masts, flag |
+| Lighthouse | 9 × 9, 26 high | 55 logs, 195 cobblestone, 28 glass, 28 coal, 94 sand, 94 gravel, 12 red dye, 12 white dye | ladder to a balcony around the fire |
+| Windmill | 13 × 8, 16 high | 130 logs, 80 cobblestone, 3 glass, 19 wool, 8 coal, 1 iron, 27 wheat | mill with a grindstone, a loft with a bed (the sails don't turn) |
+| Watchtower | 5 × 5, 14 high | 80 logs, 25 cobblestone, 1 coal, 1 iron | ladder, lookout |
+| Arena | 17 × 17, 7 high | 50 logs, 585 cobblestone, 45 coal, 81 sand | sand ring with a fence, 2 rows of seats, 2 gates |
+| Road | 5 × 8 | 3 logs, 40 cobblestone, 3 coal, 2 iron | 2 lampposts |
+| Road Corner (Right / Left) | 5 × 5 | 2 logs, 25 cobblestone, 2 coal, 1 iron | lamppost |
+| Road Crossing | 5 × 5 | 3 logs, 25 cobblestone, 2 coal, 2 iron | open on all sides |
+| Bridge | 5 × 8 | 1 log, 58 cobblestone, 5 coal, 2 iron | walls with lanterns |
 
 Chests are empty. The Storage Room is made for a **copper golem** (not included: put a carved pumpkin on a copper block): it
 carries things from the copper chest in the middle to the other chests. From the floor it reaches the lowest 2 of the 3
@@ -88,7 +110,7 @@ place a corner standing outside.
    players can't place blocks there. Should they?
 2. **Instant or animated?** Everything appears at once now. Block by block would look great, and big buildings will need it.
 3. **Undo?** Can you take a building back (and get the blueprint back)?
-4. **Which buildings next?** The Drafting Table has room for 15 before it needs scrolling; there are 13.
+4. **Roads on slopes?** Pieces only join at the same height. Would a "road going up" piece help?
 5. **Name:** "Construction Mod" (`construction_mod`) is a working name. Renaming is easy until the first release.
 
 ## Ideas
@@ -110,6 +132,7 @@ place a corner standing outside.
 | 2026-12-29 | Buildings work on hills: dig in and add a foundation, up to a limit. Wall pieces slide against each other; corners are small towers that fit any way round, instead of left and right corner pieces. |
 | 2026-12-29 | Added gates for both walls, and a Storage Room. "Iron golem chest" was read as the copper golem and its copper chest: that is the golem that sorts chests. |
 | 2026-12-29 | Preview: live while you hold a blueprint, instead of two clicks. Pinning it with sneak + right-click gives the "look first, then build" of the two-click idea. |
+| 2026-12-29 | All ideas added: 17 blueprints. The portal is not lit, and the anvil and enchanting table are not included (you add them on the marked place), so those steps stay yours. |
 
 ## Playtest checklist
 
@@ -122,6 +145,11 @@ Things that are built but not confirmed in the game yet.
 - [ ] Are the hill limits right (4 blocks for a hut, 7 for the castle)? Does the foundation look good?
 - [ ] Build a ring of walls with 4 corners. Is it easy to line up? Try it on a hill too.
 - [ ] Storage Room: make a copper golem in it and let it sort. Is the room big enough? Does it stay inside?
+- [ ] Mine Entrance in a normal world: how often is it refused? Is 20 deep right? Is a hole in the hut floor safe enough?
+- [ ] Roads and bridges: do they join where you expect? Cross a real river and a ravine.
+- [ ] Pirate Ship in the sea and in a shallow lake: does water get in? Can you climb aboard?
+- [ ] Animal Barn: do animals stay in the pens? Library: does a table get level 30? Portal: does it light?
+- [ ] Arena, treehouse, lighthouse, windmill: fun enough? What should be in them?
 - [ ] Walk through every building: stairs, ladders, doors, beds. What should look better?
 - [ ] Is the castle price (1300 cobblestone) fun or too much?
 - [ ] Do the crops grow in the Farm House?

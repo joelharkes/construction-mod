@@ -1,6 +1,7 @@
 """
-Makes all textures (16x16). Run from the project folder:  python3 -I tools/make_textures.py
+Makes all textures (16x16), and the item models that go with the blueprint drawings. Run from the project folder:  python3 -I tools/make_textures.py
 """
+import json
 import random
 from pathlib import Path
 
@@ -22,6 +23,10 @@ def noise(color, amount=5):
 def save(img, path):
     (OUT / path).parent.mkdir(parents=True, exist_ok=True)
     img.save(OUT / path)
+
+
+def write_json(path, data):
+    (OUT.parent / path).write_text(json.dumps(data, indent="\t") + "\n")
 
 
 def house(draw, x, y):
@@ -165,6 +170,193 @@ ooo#oooo#o
 #ooo#oo#oo
 #ooo#oo#oo
 ##########""",
+    "mine_entrance": """
+....##....
+...####...
+..######..
+.########.
+.##oooo##.
+.##o##o##.
+.##oooo##.
+.##o##o##.
+.##oooo##.
+.##o##o##.""",
+    "animal_barn": """
+...####...
+..######..
+.########.
+##########
+#oooooooo#
+#o##oo##o#
+#o#o##o#o#
+#o#o##o#o#
+#o##oo##o#
+#o#o##o#o#""",
+    "greenhouse": """
+....##....
+..##oo##..
+##oo##oo##
+#ooo##ooo#
+#ooo##ooo#
+##########
+#..o..o..#
+#.ooo.oo.#
+#..o..o..#
+##########""",
+    "library": """
+##########
+#o#oo#o#o#
+#o#oo#o#o#
+#o#oo#o#o#
+##########
+#oo#o#oo##
+#oo#o#oo##
+#oo#o#oo##
+##########
+#........#""",
+    "smithy": """
+..........
+##########
+.#########
+..#######.
+....###...
+....###...
+...#####..
+..#######.
+..##...##.
+..........""",
+    "nether_portal": """
+.########.
+.########.
+.##oooo##.
+.##o.oo##.
+.##oo.o##.
+.##oooo##.
+.##.ooo##.
+.##oooo##.
+.########.
+##########""",
+    "treehouse": """
+..oo##oo..
+.oo####oo.
+oo######oo
+oo#o##o#oo
+.o######o.
+##########
+....##....
+....##.#..
+....##.#..
+....##.#..""",
+    "pirate_ship": """
+....###...
+....#.....
+.ooo#ooo..
+.ooo#ooo..
+.ooo#ooo..
+....#.....
+#...#...##
+##########
+.########.
+..######..""",
+    "lighthouse": """
+....##....
+...####...
+oo.#oo#.oo
+...####...
+...####...
+...oooo...
+...####...
+...oooo...
+..######..
+..######..""",
+    "windmill": """
+#o......o#
+.#o....o#.
+..#o..o#..
+...#oo#...
+....##....
+...#oo#...
+..#o##o#..
+.#o####o#.
+#o.####.o#
+...####...""",
+    "watchtower": """
+...####...
+..######..
+..#....#..
+..#o##o#..
+..######..
+...#..#...
+...####...
+...#..#...
+...####...
+...#..#...""",
+    "arena": """
+..######..
+.#oooooo#.
+#oo....oo#
+#o......o#
+#o......o#
+#o......o#
+#o......o#
+#oo....oo#
+.#oo..oo#.
+..##..##..""",
+    "road": """
+..#oooo#..
+..#oooo#..
+..#o##o#..
+..#o##o#..
+..#oooo#..
+..#oooo#..
+..#o##o#..
+..#o##o#..
+..#oooo#..
+..#oooo#..""",
+    "road_corner_right": """
+..........
+..........
+..########
+..#ooooooo
+..#ooooooo
+..#ooooooo
+..#ooooooo
+..#oooo###
+..#oooo#..
+..#oooo#..""",
+    "road_crossing": """
+..#oooo#..
+..#oooo#..
+###oooo###
+oooooooooo
+oooo##oooo
+oooo##oooo
+oooooooooo
+###oooo###
+..#oooo#..
+..#oooo#..""",
+    "bridge": """
+..........
+..........
+#..#..#..#
+##########
+##########
+.##oooo##.
+.#o....o#.
+.#......#.
+o#oooooo#o
+oooooooooo""",
+    "road_corner_left": """
+..........
+..........
+########..
+ooooooo#..
+ooooooo#..
+ooooooo#..
+ooooooo#..
+###oooo#..
+..#oooo#..
+..#oooo#..""",
 }
 
 
@@ -246,6 +438,15 @@ save(blueprint(False), "item/blueprint.png")
 save(blueprint(), "item/blueprint_starter_hut.png")
 for name, drawing in DRAWINGS.items():
     save(paper(drawing), f"item/blueprint_{name}.png")
+names = ["starter_hut", *DRAWINGS]
+for name in names:
+    write_json(f"models/item/blueprint_{name}.json",
+               {"parent": "minecraft:item/generated", "textures": {"layer0": f"construction_mod:item/blueprint_{name}"}})
+write_json("items/blueprint.json", {"model": {
+    "type": "minecraft:select", "property": "minecraft:component", "component": "construction_mod:plan",
+    "cases": [{"when": f"construction_mod:{name}",
+               "model": {"type": "minecraft:model", "model": f"construction_mod:item/blueprint_{name}"}} for name in names],
+    "fallback": {"type": "minecraft:model", "model": "construction_mod:item/blueprint"}}})
 save(table_side(), "block/drafting_table_side.png")
 save(table_front(), "block/drafting_table_front.png")
 save(table_top(), "block/drafting_table_top.png")
