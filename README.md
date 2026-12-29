@@ -5,7 +5,13 @@ A Minecraft (Fabric, 26.2) mod that adds **blueprints**: items that build a whol
 - Survival: you pay to make a blueprint.
 - Creative: take blueprints straight from the creative menu.
 
-**Status:** just started. The mod loads, but adds nothing to the game yet. The plan is in [DESIGN.md](DESIGN.md).
+## How to play
+
+1. Craft a **Drafting Table**: 3 paper on top, planks / crafting table / planks in the middle, planks in the two bottom corners.
+2. Right-click it, pick a building and pay with materials.
+3. Right-click flat ground with the blueprint. The building appears in front of you.
+
+There is one building so far: the **Starter Hut**. What's next is in [DESIGN.md](DESIGN.md).
 
 ## Development
 

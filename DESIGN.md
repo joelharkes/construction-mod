@@ -13,27 +13,33 @@ building is built there.
 
 ## Built
 
-Nothing yet: the mod loads, but adds nothing to the game.
+### Blueprints
+- **Right-click the ground** with a blueprint: the building appears in front of you, with its door facing you. The floor
+  replaces the top layer of the ground, so you walk straight in.
+- Used up in survival, kept in creative. In creative, blueprints are in the **Construction** tab.
+- The whole place is checked first: it is **everything or nothing**, and a refused blueprint is not used up.
+  - The floor may replace natural ground (dirt, grass, sand, stone, gravel, ...: tag `building_ground`). At least half
+    of the floor needs ground under it.
+  - Above the floor only plants and leaves are cleared (tag `building_clears`). Anything else is in the way: a short
+    message says what, and red dust marks those blocks (only you see it). Water and lava are in the way too.
+  - Refused when a player or mob stands in the place, and in spawn protection, outside the world border or world height.
 
-## First version (proposal, not agreed yet)
+### Drafting Table
+- Lists the buildings with their size and price. You pay with materials from your inventory; any wood and any wool color
+  count. Free in creative.
+- Recipe: 3 paper on top, then planks, a crafting table, planks, and planks in the two bottom corners.
+- A price is at least what the blocks of the building are worth, so building and breaking it down gives no profit.
 
-The smallest version that shows whether the idea is fun:
+### Buildings
+| Building | Size | Price | Inside |
+|----------|------|-------|--------|
+| Starter Hut | 7 × 7, 8 high | 60 logs, 24 cobblestone, 5 glass, 3 wool, 1 coal | bed, crafting table, empty chest, 2 torches |
 
-1. One blueprint item for one small building (e.g. a starter hut), in its own creative tab.
-2. Right-click the ground: the building appears in front of the player, turned to face them. The blueprint is
-   used up in survival and kept in creative.
-3. It refuses, with a short message, when the building would hit something it must not replace.
-4. A way to pay for it in survival (open question 1).
-
-After that: more buildings, a see-through preview before building, building block by block.
-
-### Technical direction (proposal)
-
-- Store each building as a vanilla structure file (`data/construction_mod/structure/<name>.nbt`), made in the game with
-  a Structure Block. New buildings then need no code, and data packs can add their own.
-- One `BlueprintItem` class; which building it is goes in a data component on the stack, not one item class per building.
-- Place with vanilla `StructureTemplate.placeInWorld` + `StructurePlaceSettings` (rotation, ignore entities), on the
-  server only.
+### How it works
+- Each building is a vanilla structure file (`data/construction_mod/structure/<name>.nbt`). The hut is made by
+  `tools/make_buildings.py`; a file saved with a Structure Block in the game works too, if its front is south.
+- Prices are in code (`Buildings.java`), because the game client needs them for the screen. So data packs can change how a
+  building looks, but not add a new one yet.
 
 ## Risks & things to watch
 
@@ -46,16 +52,14 @@ After that: more buildings, a see-through preview before building, building bloc
 
 ## Open questions
 
-1. **How do you pay in survival?** The blocks of the building, emeralds, a fixed recipe, XP, or a mix? And where: a normal
-   crafting table, or a special drafting table that lists all buildings with their prices?
-2. **"Adventure mode":** the request said adventure mode; read here as normal Survival. Should blueprints also work in
-   Minecraft's real Adventure game mode, where players normally can't place blocks?
-3. **Used up or reusable?** Is a blueprint gone after one building?
-4. **Instant or animated?** Everything at once, or block by block?
-5. **What may a building replace?** Only air and plants, or also dig into dirt and stone?
-6. **Undo?** Can you take a building back (and get the blueprint back)?
-7. **Which buildings first?**
-8. **Name:** "Construction Mod" (`construction_mod`) is a working name. Renaming is easy until the first release.
+1. **"Adventure mode":** read as normal Survival. In Minecraft's real Adventure game mode blueprints do nothing now, because
+   players can't place blocks there. Should they?
+2. **Hills:** the ground must be nearly flat now: one block of dirt above floor level is already in the way. Should a building
+   dig into a slope and fill gaps below it?
+3. **Instant or animated?** Everything appears at once now. Block by block would look great, and big buildings will need it.
+4. **Undo?** Can you take a building back (and get the blueprint back)?
+5. **Which buildings next?** The Drafting Table has room for 4 before it needs scrolling.
+6. **Name:** "Construction Mod" (`construction_mod`) is a working name. Renaming is easy until the first release.
 
 ## Ideas
 
@@ -70,9 +74,16 @@ After that: more buildings, a see-through preview before building, building bloc
 |------|----------|
 | 2026-12-29 | Repo created: Fabric, Minecraft 26.2, mod ID `construction_mod` (working name), same stack as PAM and the other mods in `~/dev`. Separate mod: it does not need PAM. |
 | 2026-12-29 | Blueprints are items that build a building where you click. They cost something in survival and are free in creative. |
+| 2026-12-29 | Pay with materials at a Drafting Table that lists all buildings; a price is at least what the blocks are worth. First building: the Starter Hut. |
+| 2026-12-29 | Chosen while building, open to change: a blueprint is used up after one building; the building appears at once; only natural ground and plants are replaced. |
 
 ## Playtest checklist
 
 Things that are built but not confirmed in the game yet.
 
-- [ ] Start the game (VS Code: Ctrl+F5). Does Minecraft open, and is Construction Mod loaded?
+- [ ] Creative: take the Starter Hut from the Construction tab and place it. Does it land where you expect?
+- [ ] Survival: craft a Drafting Table, pay for the hut, build it. Is the price fair? Too much wood?
+- [ ] Try it in a normal world with hills, trees and water. How often is it refused, and is the message clear?
+- [ ] Open the door, sleep in the bed, use the chest. Does everything in the hut work?
+- [ ] Two players on LAN: does the other player see the building right away?
+- [ ] Dedicated server: a full play session.

@@ -1,0 +1,6 @@
+{
+	"model": {
+		"type": "minecraft:model",
+		"model": "construction_mod:item/blueprint"
+	}
+}

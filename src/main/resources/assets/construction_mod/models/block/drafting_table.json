@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"particle": "construction_mod:block/drafting_table_side",
+		"north": "construction_mod:block/drafting_table_front",
+		"south": "construction_mod:block/drafting_table_front",
+		"east": "construction_mod:block/drafting_table_side",
+		"west": "construction_mod:block/drafting_table_side",
+		"up": "construction_mod:block/drafting_table_top",
+		"down": "construction_mod:block/drafting_table_side"
+	}
+}

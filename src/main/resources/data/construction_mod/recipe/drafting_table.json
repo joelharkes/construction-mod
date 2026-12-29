@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"P": "minecraft:paper",
+		"C": "minecraft:crafting_table",
+		"#": "#minecraft:planks"
+	},
+	"pattern": [
+		"PPP",
+		"#C#",
+		"# #"
+	],
+	"result": {
+		"id": "construction_mod:drafting_table"
+	}
+}

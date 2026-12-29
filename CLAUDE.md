@@ -10,8 +10,8 @@ Java. It adds **blueprints**: items that build a whole building where you click 
 a blueprint; in creative you take them from the creative menu.
 
 - Design, open questions, ideas, decisions log and playtest checklist: [DESIGN.md](DESIGN.md). Read it before building a
-  feature. Its "First version" and "Technical direction" are proposals: agree on them with the user first.
-- Status: 0.1.0, empty mod. It loads but adds nothing yet.
+  feature. Agree on open questions with the user first.
+- Status: 0.1.0: the Starter Hut blueprint and the Drafting Table. Not playtested by the user yet.
 - Local git repo only for now (no GitHub remote).
 - Sibling mods with the same stack, useful as working examples of Fabric code (don't edit them from here):
   - `../minecraft-adventure-mod` (PAM): config class, networking, screens, saved data, Modrinth release setup.
@@ -31,9 +31,26 @@ a blueprint; in creative you take them from the creative menu.
 ## Code map
 
 - `ConstructionMod`: main entrypoint (runs on server and client), `id(path)` helper, logger.
-- `ModContent`: registers every block, item and creative tab (empty now).
-- `client/ConstructionModClient`: client entrypoint (empty now).
-- `src/gametest/.../LookTest`: the screenshot "robot player" (see Commands). Add a screenshot for each new thing.
+- `ModContent`: registers every block, item, component, menu and the creative tab.
+- `blueprint/Buildings`: the list of buildings and their prices (`Building` record). Its order is the table's order, and the
+  place in the list is the menu's button id.
+- `blueprint/BlueprintItem`: one item for all buildings; the `plan` component (`BlueprintPlan`) says which. `BlueprintItem.of(building)`
+  makes the stack. Command: `/give @s construction_mod:blueprint[construction_mod:plan="construction_mod:starter_hut"]`.
+- `blueprint/BuildingPlacer`: checks the place, then builds with vanilla `StructureTemplate.placeInWorld` (all or nothing).
+  Block tags `building_ground` and `building_clears` say what may be replaced.
+- `table/`: `DraftingTableBlock`, `DraftingTableMenu` (server takes the price and gives the blueprint), `Cost` (item or tag + count).
+- `client/DraftingTableScreen`: drawn by hand; room for 4 buildings and 5 cost parts.
+- `tools/make_buildings.py`: makes the structure files and prints what the blocks are worth. `tools/make_textures.py`: all PNGs.
+- `src/gametest/.../LookTest`: the "robot player" (see Commands): builds in 4 directions, tries refused places, buys at the
+  table. Stops with "Check failed: ..." when something is wrong. Add a check and a screenshot for each new thing. After a
+  far `tp`, wait before `setblock`: it silently fails in chunks that aren't loaded yet.
+
+## Adding a building
+
+1. A function in `tools/make_buildings.py` (front = highest z, door in the middle, y 0 = floor) and run it, or save one with
+   a Structure Block. New block types need a worth in `print_worth`.
+2. An entry in `Buildings.java` (size, price at least the printed worth) and in `ALL`.
+3. `building.construction_mod.<name>` in the lang file, a row in the DESIGN.md table, a check in `LookTest`.
 
 ## Stack
 
