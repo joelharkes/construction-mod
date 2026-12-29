@@ -11,9 +11,9 @@ A Minecraft (Fabric, 26.2) mod that adds **blueprints**: items that build a whol
 2. Right-click it, pick a building and pay with materials.
 3. Right-click the ground with the blueprint. The building appears in front of you. Small hills are fine.
 
-Buildings: Starter Hut, Big House, Farm House, Castle, Restaurant and Well.
+Buildings: Starter Hut, Big House, Farm House, Castle, Restaurant, Well and Storage Room (made for a copper golem that sorts your chests).
 
-**Walls:** Stone Wall and Wooden Wall, each with a corner. Stand outside and click the ground right beside the end of a
+**Walls:** Stone Wall and Wooden Wall, each with a corner and a gate. Stand outside and click the ground right beside the end of a
 wall: the next piece slides against it.
 
 What's next is in [DESIGN.md](DESIGN.md).

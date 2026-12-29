@@ -18,6 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -25,9 +26,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 
@@ -213,12 +216,51 @@ public class LookTest implements FabricClientGameTest {
 					look("castle_above", front.offset(-14, 18, 8), -145, 40);
 				}
 				case "restaurant" -> look("restaurant_inside", front.offset(0, 1, -4), 160, 10);
+				case "storage_room" -> {
+					look("storage_room_inside", front.offset(0, 1, -1), 180, 5);
+					look("storage_room_side", front.offset(3, 2, -3), 110, 10);
+					copperGolem(origin);
+				}
+				case "stone_wall_gate" -> look("stone_wall_gate_back", front.offset(3, 1, -7), 25, -5);
 				case "stone_wall_corner" -> look("stone_wall_corner_back", front.offset(3, 1, -9), 25, -10);
 				case "wooden_wall_corner" -> look("wooden_wall_corner_back", front.offset(3, 1, -7), 25, -10);
 				default -> { }
 			}
 			x += 60;
 		}
+	}
+
+	/** A copper golem must bring things from the copper chest to the other chests. */
+	private void copperGolem(BlockPos origin) {
+		for (int y = 1; y <= 3; y++) {
+			for (int[] at : new int[][] {{1, 1}, {4, 1}, {7, 1}, {10, 1}, {1, 3}, {1, 6}, {11, 3}, {11, 6}}) {
+				BlockState chest = state(origin.offset(at[0], y, at[1]));
+				check(chest.getValue(ChestBlock.TYPE) != ChestType.SINGLE, "double chest at " + at[0] + ", " + y + ", " + at[1]);
+			}
+		}
+		BlockPos source = origin.offset(6, 1, 5);
+		run("item replace block %d %d %d container.0 with diamond 5".formatted(source.getX(), source.getY(), source.getZ()));
+		run("summon copper_golem %d.5 %d %d.5".formatted(source.getX(), source.getY(), source.getZ() + 2));
+		int seconds = 0;
+		while (diamonds(origin, 1) + diamonds(origin, 2) < 5) {
+			check(seconds++ < 90, "the copper golem sorts the diamonds; still in the copper chest or its hand");
+			context.waitTicks(20);
+		}
+		look("storage_room_golem", origin.offset(6, 1, 9), 180, 10);
+		run("kill @e[type=copper_golem]");
+	}
+
+	/** Diamonds in the normal chests of one row. */
+	private int diamonds(BlockPos origin, int row) {
+		return onServer(player -> {
+			int found = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(origin.offset(0, row, 0), origin.offset(12, row, 10))) {
+				if (player.level().getBlockState(pos).is(Blocks.CHEST) && player.level().getBlockEntity(pos) instanceof Container chest) {
+					found += chest.countItem(Items.DIAMOND);
+				}
+			}
+			return found;
+		});
 	}
 
 	private static String compare(ServerLevel level, Building building, BlockPos origin) {
@@ -254,6 +296,7 @@ public class LookTest implements FabricClientGameTest {
 		run(item.formatted(wall));
 		// Covers x-4 to x+3, front row at z 498
 		BlockPos first = useBlueprint(x, 500, Direction.NORTH);
+		run(item.formatted(wall + "_gate"));
 		useBlueprint(x + 4, 500, Direction.NORTH);
 		check(state(first.offset(4, 3, 0)).is(block) && state(first.offset(11, 1, 0)).is(state(first.offset(3, 1, 0)).getBlock()),
 				wall + ": second piece touches the first");

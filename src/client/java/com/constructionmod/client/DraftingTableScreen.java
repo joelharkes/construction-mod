@@ -25,11 +25,11 @@ import java.util.List;
 public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMenu> {
 	private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot");
 	private static final int WIDTH = 278;
-	private static final int HEIGHT = 216;
+	private static final int HEIGHT = 220;
 
-	/** The list has room for 12 buildings (3 next to each other); more needs scrolling. */
+	/** The list has room for 15 buildings (3 next to each other); more needs scrolling. */
 	private static final int LIST_COLUMNS = 3;
-	private static final int LIST_ROWS = 4;
+	private static final int LIST_ROWS = 5;
 	private static final int LIST_X = 8;
 	private static final int LIST_Y = 18;
 	private static final int LIST_ENTRY = 21;

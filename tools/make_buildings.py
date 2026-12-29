@@ -78,10 +78,10 @@ class Building:
     def slab(self, x, y, z, block, kind="bottom"):
         self.set(x, y, z, block, type=kind, waterlogged="false")
 
-    def door(self, x, y, z, facing, wood="oak"):
+    def door(self, x, y, z, facing, wood="oak", hinge="left"):
         """facing = where you look when you walk in."""
         for dy, half in ((0, "lower"), (1, "upper")):
-            self.set(x, y + dy, z, wood + "_door", facing=facing, half=half, hinge="left", open="false", powered="false")
+            self.set(x, y + dy, z, wood + "_door", facing=facing, half=half, hinge=hinge, open="false", powered="false")
 
     def bed(self, x, y, z, color="white"):
         """Head at z, foot at z + 1."""
@@ -90,6 +90,13 @@ class Building:
 
     def chest(self, x, y, z, facing):
         self.set(x, y, z, "chest", facing=facing, type="single", waterlogged="false")
+
+    def double_chest(self, x, y, z, facing):
+        """(x, z) = the left half, for someone standing in front of it."""
+        dx, dz = {"south": (1, 0), "north": (-1, 0), "east": (0, -1), "west": (0, 1)}[facing]
+        # The game's names are the other way round: seen from the chest itself
+        self.set(x, y, z, "chest", facing=facing, type="right", waterlogged="false")
+        self.set(x + dx, y, z + dz, "chest", facing=facing, type="left", waterlogged="false")
 
     def torch(self, x, y, z, facing):
         """On a wall; facing = away from that wall."""
@@ -159,7 +166,7 @@ class Building:
               f"| {sum(math.ceil(n / 64) for n in costs.values())} inventory slots")
 
 
-MATERIALS = ("logs", "cobblestone", "coal", "glass", "wool", "iron", "wheat", "seeds")
+MATERIALS = ("logs", "cobblestone", "coal", "glass", "wool", "iron", "copper", "wheat", "seeds")
 WOODS = ("oak", "spruce")
 
 
@@ -184,14 +191,14 @@ def worth(block):
     if block.endswith("_carpet"):
         return {"wool": f(2, 3)}
     return {
-        "air": {}, "water": {}, "grass_block": {}, "dirt_path": {}, "farmland": {},
+        "air": {}, "water": {}, "grass_block": {}, "dirt": {}, "dirt_path": {}, "farmland": {},
         "cobblestone": {"cobblestone": 1}, "cobblestone_stairs": {"cobblestone": 1}, "cobblestone_wall": {"cobblestone": 1},
         "furnace": {"cobblestone": 8}, "smoker": {"cobblestone": 8, "logs": 4},
         "campfire": {"logs": 3, "coal": 2, "planks": f(3, 2)},
         "glass_pane": {"glass": f(6, 16)}, "iron_bars": {"iron": f(6, 16)}, "cauldron": {"iron": 7},
         "wall_torch": {"coal": f(1, 4), "planks": f(1, 8)}, "torch": {"coal": f(1, 4), "planks": f(1, 8)},
         "lantern": {"iron": f(8, 9), "coal": f(1, 4), "planks": f(1, 8)},
-        "chest": {"planks": 8}, "barrel": {"planks": 7}, "crafting_table": {"planks": 4}, "composter": {"planks": f(7, 2)},
+        "chest": {"planks": 8}, "copper_chest": {"copper": 8, "planks": 8}, "barrel": {"planks": 7}, "crafting_table": {"planks": 4}, "composter": {"planks": f(7, 2)},
         "ladder": {"planks": f(7, 6)}, "hay_block": {"wheat": 9}, "wheat": {"seeds": 1},
     }[block]
 
@@ -302,6 +309,9 @@ def farm_house():
     for x in (0, 7, 9, 16):
         b.set(x, 2, 11, "torch")
     # Hay on the left, an animal pen on the right
+    # Grass under a full block turns into dirt
+    for x, z in ((1, 1), (2, 1), (1, 2), (3, 4)):
+        b.set(x, 0, z, "dirt")
     b.set(1, 1, 1, "hay_block", axis="y")
     b.set(2, 1, 1, "hay_block", axis="x")
     b.set(1, 2, 1, "hay_block", axis="x")
@@ -483,6 +493,41 @@ def castle():
     b.save()
 
 
+def storage_room():
+    b = Building("storage_room", 13, 11, 11)
+    b.fill(0, 0, 0, 12, 0, 10, "spruce_planks")
+    b.ring(0, 0, 0, 12, 0, 10, "cobblestone")
+    b.ring(0, 1, 0, 12, 1, 10, "cobblestone")
+    b.ring(0, 2, 0, 12, 4, 10, "oak_planks")
+    b.corners(0, 1, 0, 12, 4, 10, "spruce_log", axis="y")
+    b.roof_z(0, 12, 5, 0, 10, "spruce_stairs", "spruce_planks", "spruce_slab", "oak_planks")
+    # Double chests, 3 high, with posts between them. A copper golem on the floor reaches the lowest 2 rows.
+    for y in (1, 2, 3):
+        for x in (1, 4, 7, 10):
+            b.double_chest(x, y, 1, "south")
+        for z in (3, 6):
+            b.double_chest(1, y, z + 1, "east")
+            b.double_chest(11, y, z, "west")
+    for x in (3, 6, 9):
+        b.fill(x, 1, 1, x, 4, 1, "spruce_log", axis="y")
+    for x in (1, 11):
+        b.fill(x, 1, 5, x, 4, 5, "spruce_log", axis="y")
+    # The copper chest a copper golem takes things from, and marked places for two more
+    b.fill(3, 0, 5, 9, 0, 5, "stone_bricks")
+    b.set(6, 1, 5, "copper_chest", facing="south", type="single", waterlogged="false")
+    b.set(11, 1, 9, "crafting_table")
+    # Beams with lanterns
+    for x in (3, 9):
+        b.fill(x, 5, 1, x, 5, 9, "spruce_log", axis="z")
+        b.lantern(x, 4, 4)
+        b.lantern(x, 4, 7)
+    b.door(6, 1, 10, "north", "spruce")
+    for y in (2, 3):
+        b.panes(*[(x, y, 10) for x in (2, 3, 9, 10)])
+    b.panes((0, 7, 5), (12, 7, 5))
+    b.save()
+
+
 # --- Wall pieces. The front is the outside. The walls are an even 8 long, so the pattern on top goes on in the next piece.
 # Corners are little towers whose front lines up with the front of the walls; walls can go on from both sides or the back.
 
@@ -518,6 +563,41 @@ def stone_wall_corner():
     b.save()
 
 
+def double_doors(b, z):
+    """A way through a wall, 2 wide."""
+    b.door(3, 1, z, "north", "spruce", "left")
+    b.door(4, 1, z, "north", "spruce", "right")
+
+
+def stone_wall_gate():
+    # The stone wall with doors, and two posts with torches next to them. The walkway goes on over the gate.
+    b = Building("stone_wall_gate", 8, 8, 2)
+    b.fill(0, 0, 0, 7, 1, 1, "cobblestone")
+    b.fill(0, 2, 0, 7, 3, 1, "stone_bricks")
+    b.fill(0, 4, 1, 7, 4, 1, "stone_bricks")
+    for x in (0, 2, 3, 4, 5, 6):
+        b.set(x, 5, 1, "stone_bricks")
+    b.fill(3, 1, 0, 4, 2, 1, "air")
+    double_doors(b, 1)
+    for x in (2, 5):
+        b.set(x, 6, 1, "stone_bricks")
+        b.set(x, 7, 1, "torch")
+    b.save()
+
+
+def wooden_wall_gate():
+    b = Building("wooden_wall_gate", 8, 7, 1)
+    b.fill(0, 0, 0, 7, 0, 0, "cobblestone")
+    b.fill(0, 1, 0, 7, 3, 0, "oak_planks")
+    for x, top in ((0, 4), (2, 5), (5, 5), (6, 4)):
+        b.fill(x, 1, 0, x, top, 0, "spruce_log", axis="y")
+    b.fill(3, 4, 0, 4, 4, 0, "spruce_log", axis="x")
+    double_doors(b, 0)
+    for x in (2, 5):
+        b.set(x, 6, 0, "torch")
+    b.save()
+
+
 def wooden_wall():
     b = Building("wooden_wall", 8, 5, 1)
     b.fill(0, 0, 0, 7, 0, 0, "cobblestone")
@@ -544,6 +624,6 @@ def wooden_wall_corner():
     b.save()
 
 
-for make in (starter_hut, big_house, farm_house, castle, restaurant, well, stone_wall, stone_wall_corner, wooden_wall,
-             wooden_wall_corner):
+for make in (starter_hut, big_house, farm_house, castle, restaurant, well, storage_room, stone_wall, stone_wall_corner,
+             stone_wall_gate, wooden_wall, wooden_wall_corner, wooden_wall_gate):
     make()

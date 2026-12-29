@@ -73,6 +73,27 @@
 					"type": "minecraft:model",
 					"model": "construction_mod:item/blueprint_wooden_wall_corner"
 				}
+			},
+			{
+				"when": "construction_mod:storage_room",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_storage_room"
+				}
+			},
+			{
+				"when": "construction_mod:stone_wall_gate",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_stone_wall_gate"
+				}
+			},
+			{
+				"when": "construction_mod:wooden_wall_gate",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_wooden_wall_gate"
+				}
 			}
 		],
 		"fallback": {

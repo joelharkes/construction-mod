@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 public class DraftingTableMenu extends AbstractContainerMenu {
 	/** Inventory position inside the screen; the screen draws around it. */
 	public static final int INVENTORY_X = 58;
-	public static final int INVENTORY_Y = 134;
+	public static final int INVENTORY_Y = 138;
 
 	private final ContainerLevelAccess access;
 

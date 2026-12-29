@@ -11,7 +11,7 @@ a blueprint; in creative you take them from the creative menu.
 
 - Design, open questions, ideas, decisions log and playtest checklist: [DESIGN.md](DESIGN.md). Read it before building a
   feature. Agree on open questions with the user first.
-- Status: 0.1.0: the Drafting Table and 10 blueprints (houses, castle, restaurant, well, walls); hill support. Not playtested by the user yet.
+- Status: 0.1.0: the Drafting Table and 13 blueprints (houses, castle, restaurant, well, storage room, walls with corners and gates); hill support. Not playtested by the user yet.
 - Local git repo only for now (no GitHub remote).
 - Sibling mods with the same stack, useful as working examples of Fabric code (don't edit them from here):
   - `../minecraft-adventure-mod` (PAM): config class, networking, screens, saved data, Modrinth release setup.
@@ -40,10 +40,10 @@ a blueprint; in creative you take them from the creative menu.
   Digs into hills, adds foundations, moves animals out, slides wall pieces (`Building.snaps`).
   Block tags `building_ground` and `building_clears` say what may be replaced.
 - `table/`: `DraftingTableBlock`, `DraftingTableMenu` (server takes the price and gives the blueprint), `Cost` (item or tag + count).
-- `client/DraftingTableScreen`: drawn by hand; room for 12 buildings and 8 cost parts.
+- `client/DraftingTableScreen`: drawn by hand; room for 15 buildings and 8 cost parts.
 - `tools/make_buildings.py`: makes the structure files and prints what the blocks are worth. `tools/make_textures.py`: all PNGs.
 - `src/gametest/.../LookTest`: the "robot player" (see Commands): builds in 4 directions, tries refused places and hills,
-  compares every building with its file (finds blocks that popped off), joins walls, buys at the table. Stops with "Check failed: ..." when something is wrong. Add a check and a screenshot for each new thing. After a
+  compares every building with its file (finds blocks that popped off), joins walls, lets a copper golem sort the Storage Room, buys at the table. Stops with "Check failed: ..." when something is wrong. Add a check and a screenshot for each new thing. After a
   far `tp`, wait before `setblock`: it silently fails in chunks that aren't loaded yet.
 
 ## Adding a building

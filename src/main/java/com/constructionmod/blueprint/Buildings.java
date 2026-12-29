@@ -30,17 +30,23 @@ public final class Buildings {
 			logs(135), cobblestone(140), glass(8), wool(26), coal(18), iron(12));
 	public static final Building WELL = building("well", 4, 4, 6,
 			logs(10), cobblestone(24), coal(1), iron(1));
+	public static final Building STORAGE_ROOM = building("storage_room", 13, 11, 11,
+			logs(270), cobblestone(90), glass(4), coal(2), iron(4), Cost.of(Items.COPPER_INGOT, 8));
 	public static final Building STONE_WALL = wall("stone_wall", 8, 2, 6,
 			cobblestone(76), coal(6));
 	public static final Building STONE_WALL_CORNER = wall("stone_wall_corner", 5, 5, 8,
 			logs(5), cobblestone(128), coal(12));
+	public static final Building STONE_WALL_GATE = wall("stone_wall_gate", 8, 2, 8,
+			logs(2), cobblestone(72), coal(6));
 	public static final Building WOODEN_WALL = wall("wooden_wall", 8, 1, 5,
 			logs(20), cobblestone(8));
 	public static final Building WOODEN_WALL_CORNER = wall("wooden_wall_corner", 3, 3, 8,
 			logs(32), cobblestone(9));
+	public static final Building WOODEN_WALL_GATE = wall("wooden_wall_gate", 8, 1, 7,
+			logs(24), cobblestone(8), coal(1));
 
-	public static final List<Building> ALL = List.of(STARTER_HUT, BIG_HOUSE, FARM_HOUSE, CASTLE, RESTAURANT, WELL,
-			STONE_WALL, STONE_WALL_CORNER, WOODEN_WALL, WOODEN_WALL_CORNER);
+	public static final List<Building> ALL = List.of(STARTER_HUT, BIG_HOUSE, FARM_HOUSE, CASTLE, RESTAURANT, WELL, STORAGE_ROOM,
+			STONE_WALL, STONE_WALL_CORNER, STONE_WALL_GATE, WOODEN_WALL, WOODEN_WALL_CORNER, WOODEN_WALL_GATE);
 
 	private Buildings() {
 	}

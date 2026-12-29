@@ -46,12 +46,19 @@ building is built there.
 | Castle | 21 × 21, 13 high | 45 logs, 1300 cobblestone, 5 glass, 14 wool, 130 coal, 6 iron | 4 towers with ladders, walkways, gate, throne room |
 | Restaurant | 13 × 12, 9 high | 135 logs, 140 cobblestone, 8 glass, 26 wool, 18 coal, 12 iron | kitchen, 4 tables inside, 2 on the terrace |
 | Well | 4 × 4, 6 high | 10 logs, 24 cobblestone, 1 coal, 1 iron | endless water |
+| Storage Room | 13 × 11, 11 high | 270 logs, 90 cobblestone, 4 glass, 2 coal, 4 iron, 8 copper | 24 double chests, copper chest, crafting table |
 | Stone Wall | 8 × 2, 6 high | 76 cobblestone, 6 coal | walkway on the inside |
 | Stone Wall Corner | 5 × 5, 8 high | 5 logs, 128 cobblestone, 12 coal | tower with a ladder, a way onto the walls |
+| Stone Wall Gate | 8 × 2, 8 high | 2 logs, 72 cobblestone, 6 coal | double doors, torches; the walkway goes on over it |
 | Wooden Wall | 8 × 1, 5 high | 20 logs, 8 cobblestone | |
 | Wooden Wall Corner | 3 × 3, 8 high | 32 logs, 9 cobblestone | lookout with a ladder |
+| Wooden Wall Gate | 8 × 1, 7 high | 24 logs, 8 cobblestone, 1 coal | double doors, torches |
 
-Chests are empty. Wall pieces: the front is the outside. Walls can go on from both sides of a corner and from its back, so
+Chests are empty. The Storage Room is made for a **copper golem** (not included: put a carved pumpkin on a copper block): it
+carries things from the copper chest in the middle to the other chests. From the floor it reaches the lowest 2 of the 3
+rows; the top row is for the player. The stone strip marks room for more copper chests.
+
+Wall pieces: the front is the outside. Walls can go on from both sides of a corner and from its back, so
 place a corner standing outside.
 
 ### How it works
@@ -73,11 +80,10 @@ place a corner standing outside.
 
 1. **"Adventure mode":** read as normal Survival. In Minecraft's real Adventure game mode blueprints do nothing now, because
    players can't place blocks there. Should they?
-2. **A gate:** a ring of wall pieces has no way in yet, except by leaving a gap. Add gate pieces?
-3. **Instant or animated?** Everything appears at once now. Block by block would look great, and big buildings will need it.
-4. **Undo?** Can you take a building back (and get the blueprint back)?
-5. **Which buildings next?** The Drafting Table has room for 12 before it needs scrolling; there are 10.
-6. **Name:** "Construction Mod" (`construction_mod`) is a working name. Renaming is easy until the first release.
+2. **Instant or animated?** Everything appears at once now. Block by block would look great, and big buildings will need it.
+3. **Undo?** Can you take a building back (and get the blueprint back)?
+4. **Which buildings next?** The Drafting Table has room for 15 before it needs scrolling; there are 13.
+5. **Name:** "Construction Mod" (`construction_mod`) is a working name. Renaming is easy until the first release.
 
 ## Ideas
 
@@ -96,6 +102,7 @@ place a corner standing outside.
 | 2026-12-29 | Chosen while building, open to change: a blueprint is used up after one building; the building appears at once; only natural ground and plants are replaced. |
 | 2026-12-29 | Blueprints are single use (confirmed). Added: Big House, Farm House, Castle, Restaurant, Well, stone and wooden walls with corners. |
 | 2026-12-29 | Buildings work on hills: dig in and add a foundation, up to a limit. Wall pieces slide against each other; corners are small towers that fit any way round, instead of left and right corner pieces. |
+| 2026-12-29 | Added gates for both walls, and a Storage Room. "Iron golem chest" was read as the copper golem and its copper chest: that is the golem that sorts chests. |
 
 ## Playtest checklist
 
@@ -106,6 +113,7 @@ Things that are built but not confirmed in the game yet.
 - [ ] Try it in a normal world with hills, trees and water. How often is it refused, and is the message clear?
 - [ ] Are the hill limits right (4 blocks for a hut, 7 for the castle)? Does the foundation look good?
 - [ ] Build a ring of walls with 4 corners. Is it easy to line up? Try it on a hill too.
+- [ ] Storage Room: make a copper golem in it and let it sort. Is the room big enough? Does it stay inside?
 - [ ] Walk through every building: stairs, ladders, doors, beds. What should look better?
 - [ ] Is the castle price (1300 cobblestone) fun or too much?
 - [ ] Do the crops grow in the Farm House?
