@@ -24,17 +24,21 @@ import java.util.List;
 /** The Drafting Table: buildings on the left, the picked one's size and price with a Make button, your inventory below. */
 public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMenu> {
 	private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot");
-	private static final int WIDTH = 238;
-	private static final int HEIGHT = 196;
+	private static final int WIDTH = 278;
+	private static final int HEIGHT = 216;
 
-	/** The list has room for 4 buildings; more needs scrolling. */
+	/** The list has room for 12 buildings (3 next to each other); more needs scrolling. */
+	private static final int LIST_COLUMNS = 3;
+	private static final int LIST_ROWS = 4;
 	private static final int LIST_X = 8;
 	private static final int LIST_Y = 18;
 	private static final int LIST_ENTRY = 21;
-	private static final int INFO_X = 38;
+	private static final int INFO_X = 82;
 	private static final int COST_Y = 56;
-	private static final int COST_SPACING = 38;
-	private static final int BUTTON_Y = 78;
+	private static final int COST_SPACING = 47;
+	private static final int COST_ROW = 18;
+	private static final int COSTS_PER_ROW = 4;
+	private static final int BUTTON_Y = 95;
 
 	private static final int TEXT = 0xFF404040;
 	private static final int GOOD = 0xFF2E7B2E;
@@ -75,14 +79,14 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 		graphics.fill(x0 + 3, y0 + HEIGHT - 3, x0 + WIDTH - 1, y0 + HEIGHT - 1, 0xFF555555);
 		graphics.fill(x0 + WIDTH - 3, y0 + 3, x0 + WIDTH - 1, y0 + HEIGHT - 1, 0xFF555555);
 		// Line between the list and the info
-		graphics.fill(x0 + INFO_X - 6, y0 + LIST_Y, x0 + INFO_X - 5, y0 + BUTTON_Y + 20, 0xFF8B8B8B);
+		graphics.fill(x0 + INFO_X - 6, y0 + LIST_Y, x0 + INFO_X - 5, y0 + LIST_Y + LIST_ROWS * LIST_ENTRY - 1, 0xFF8B8B8B);
 
 		for (Slot slot : menu.slots) {
 			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x0 + slot.x - 1, y0 + slot.y - 1, 18, 18);
 		}
 		for (int i = 0; i < Buildings.ALL.size(); i++) {
-			int bx = x0 + LIST_X;
-			int by = y0 + LIST_Y + i * LIST_ENTRY;
+			int bx = entryX(i);
+			int by = entryY(i);
 			int color = i == selected ? 0xFFFFFFFF : isOverEntry(i, mouseX, mouseY) ? 0xFFDDDDDD : 0xFF8B8B8B;
 			graphics.fill(bx, by, bx + 20, by + 20, color);
 			graphics.fill(bx + 1, by + 1, bx + 19, by + 19, 0xFF6F6F6F);
@@ -90,7 +94,7 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 		}
 		List<Cost> costs = building().cost();
 		for (int i = 0; i < costs.size(); i++) {
-			graphics.item(new ItemStack(costs.get(i).icon()), x0 + INFO_X + i * COST_SPACING, y0 + COST_Y);
+			graphics.item(new ItemStack(costs.get(i).icon()), x0 + costX(i), y0 + costY(i));
 		}
 		makeButton.active = Cost.canAfford(minecraft.player, costs);
 	}
@@ -108,7 +112,7 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 		List<Cost> costs = building.cost();
 		for (int i = 0; i < costs.size(); i++) {
 			Cost cost = costs.get(i);
-			graphics.text(font, "×" + cost.count(), INFO_X + i * COST_SPACING + 17, COST_Y + 5, cost.canAfford(minecraft.player) ? GOOD : BAD, false);
+			graphics.text(font, "×" + cost.count(), costX(i) + 17, costY(i) + 5, cost.canAfford(minecraft.player) ? GOOD : BAD, false);
 		}
 	}
 
@@ -122,8 +126,8 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 		}
 		List<Cost> costs = building().cost();
 		for (int i = 0; i < costs.size(); i++) {
-			int x = leftPos + INFO_X + i * COST_SPACING;
-			int y = topPos + COST_Y;
+			int x = leftPos + costX(i);
+			int y = topPos + costY(i);
 			if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) {
 				Cost cost = costs.get(i);
 				graphics.setTooltipForNextFrame(font, Component.translatable("gui.construction_mod.have", cost.name(),
@@ -132,17 +136,39 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 		}
 	}
 
+	private int entryX(int index) {
+		return leftPos + LIST_X + index % LIST_COLUMNS * LIST_ENTRY;
+	}
+
+	private int entryY(int index) {
+		return topPos + LIST_Y + index / LIST_COLUMNS * LIST_ENTRY;
+	}
+
+	/** Place of a cost inside the panel. */
+	private static int costX(int index) {
+		return INFO_X + index % COSTS_PER_ROW * COST_SPACING;
+	}
+
+	private static int costY(int index) {
+		return COST_Y + index / COSTS_PER_ROW * COST_ROW;
+	}
+
 	private boolean isOverEntry(int index, double mouseX, double mouseY) {
-		int x = leftPos + LIST_X;
-		int y = topPos + LIST_Y + index * LIST_ENTRY;
+		int x = entryX(index);
+		int y = entryY(index);
 		return mouseX >= x && mouseX < x + 20 && mouseY >= y && mouseY < y + 20;
+	}
+
+	/** Picks a building in the list (also used by the screenshot test). */
+	public void select(int index) {
+		selected = index;
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		for (int i = 0; i < Buildings.ALL.size(); i++) {
 			if (isOverEntry(i, event.x(), event.y())) {
-				selected = i;
+				select(i);
 				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
 				return true;
 			}

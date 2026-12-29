@@ -41,12 +41,16 @@ public class BlueprintItem extends Item {
 		if (plan == null) {
 			return fail(player, Component.translatable("message.construction_mod.empty_blueprint"));
 		}
+		Building building = Buildings.get(plan.building());
+		if (building == null) {
+			return fail(player, Component.translatable("message.construction_mod.unknown_building"));
+		}
 		// Clicking grass or a thin layer of snow means the ground below it
 		BlockPos ground = context.getClickedPos();
 		if (level.getBlockState(ground).canBeReplaced()) {
 			ground = ground.below();
 		}
-		Component problem = BuildingPlacer.place(level, player, plan.building(), ground, context.getHorizontalDirection());
+		Component problem = BuildingPlacer.place(level, player, building, ground, context.getHorizontalDirection());
 		if (problem != null) {
 			return fail(player, problem);
 		}

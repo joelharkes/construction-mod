@@ -18,11 +18,18 @@ building is built there.
   replaces the top layer of the ground, so you walk straight in.
 - Used up in survival, kept in creative. In creative, blueprints are in the **Construction** tab.
 - The whole place is checked first: it is **everything or nothing**, and a refused blueprint is not used up.
-  - The floor may replace natural ground (dirt, grass, sand, stone, gravel, ...: tag `building_ground`). At least half
-    of the floor needs ground under it.
-  - Above the floor only plants and leaves are cleared (tag `building_clears`). Anything else is in the way: a short
-    message says what, and red dust marks those blocks (only you see it). Water and lava are in the way too.
-  - Refused when a player or mob stands in the place, and in spawn protection, outside the world border or world height.
+  - The floor may replace natural ground (dirt, grass, sand, stone, gravel, ...: tag `building_ground`).
+  - Above the floor, plants and leaves are cleared (tag `building_clears`). Anything else, also a tree trunk or ore, is in
+    the way: a short message says what, and red dust marks those blocks (only you see it). Water and lava too.
+  - Refused when a player, monster or armor stand is in the place, and in spawn protection, outside the world border or
+    world height. Animals and villagers are moved to you instead.
+- **Hills:** the block you click sets the floor height.
+  - Ground higher than the floor is dug away, but only a real hill: ground without gaps from the floor up. Ground above a
+    gap could be someone's roof. Dug blocks are gone.
+  - Where the ground is lower there comes a foundation: cobblestone on the outside, dirt inside.
+  - Up to 4 blocks up or down, or a third of the building's longest side if that is more (Castle: 7). More: "too steep".
+- **Wall pieces slide:** when a wall or corner doesn't fit where you click, it moves sideways until it does (the clicked block
+  stays inside). So click the ground right beside the end of a wall, in line with its front, and the next piece touches it.
 
 ### Drafting Table
 - Lists the buildings with their size and price. You pay with materials from your inventory; any wood and any wool color
@@ -31,12 +38,24 @@ building is built there.
 - A price is at least what the blocks of the building are worth, so building and breaking it down gives no profit.
 
 ### Buildings
-| Building | Size | Price | Inside |
-|----------|------|-------|--------|
-| Starter Hut | 7 × 7, 8 high | 60 logs, 24 cobblestone, 5 glass, 3 wool, 1 coal | bed, crafting table, empty chest, 2 torches |
+| Building | Size | Price | What it has |
+|----------|------|-------|-------------|
+| Starter Hut | 7 × 7, 8 high | 60 logs, 24 cobblestone, 5 glass, 3 wool, 1 coal | bed, crafting table, chest |
+| Big House | 13 × 11, 15 high | 240 logs, 200 cobblestone, 12 glass, 6 wool, 20 coal, 2 iron | two floors, kitchen, 2 beds |
+| Farm House | 17 × 12, 9 high | 95 logs, 60 cobblestone, 4 glass, 6 wool, 2 coal, 36 wheat, 46 seeds | 2 fields with water, animal pen, hay, 2 beds |
+| Castle | 21 × 21, 13 high | 45 logs, 1300 cobblestone, 5 glass, 14 wool, 130 coal, 6 iron | 4 towers with ladders, walkways, gate, throne room |
+| Restaurant | 13 × 12, 9 high | 135 logs, 140 cobblestone, 8 glass, 26 wool, 18 coal, 12 iron | kitchen, 4 tables inside, 2 on the terrace |
+| Well | 4 × 4, 6 high | 10 logs, 24 cobblestone, 1 coal, 1 iron | endless water |
+| Stone Wall | 8 × 2, 6 high | 76 cobblestone, 6 coal | walkway on the inside |
+| Stone Wall Corner | 5 × 5, 8 high | 5 logs, 128 cobblestone, 12 coal | tower with a ladder, a way onto the walls |
+| Wooden Wall | 8 × 1, 5 high | 20 logs, 8 cobblestone | |
+| Wooden Wall Corner | 3 × 3, 8 high | 32 logs, 9 cobblestone | lookout with a ladder |
+
+Chests are empty. Wall pieces: the front is the outside. Walls can go on from both sides of a corner and from its back, so
+place a corner standing outside.
 
 ### How it works
-- Each building is a vanilla structure file (`data/construction_mod/structure/<name>.nbt`). The hut is made by
+- Each building is a vanilla structure file (`data/construction_mod/structure/<name>.nbt`). They are made by
   `tools/make_buildings.py`; a file saved with a Structure Block in the game works too, if its front is south.
 - Prices are in code (`Buildings.java`), because the game client needs them for the screen. So data packs can change how a
   building looks, but not add a new one yet.
@@ -54,11 +73,10 @@ building is built there.
 
 1. **"Adventure mode":** read as normal Survival. In Minecraft's real Adventure game mode blueprints do nothing now, because
    players can't place blocks there. Should they?
-2. **Hills:** the ground must be nearly flat now: one block of dirt above floor level is already in the way. Should a building
-   dig into a slope and fill gaps below it?
+2. **A gate:** a ring of wall pieces has no way in yet, except by leaving a gap. Add gate pieces?
 3. **Instant or animated?** Everything appears at once now. Block by block would look great, and big buildings will need it.
 4. **Undo?** Can you take a building back (and get the blueprint back)?
-5. **Which buildings next?** The Drafting Table has room for 4 before it needs scrolling.
+5. **Which buildings next?** The Drafting Table has room for 12 before it needs scrolling; there are 10.
 6. **Name:** "Construction Mod" (`construction_mod`) is a working name. Renaming is easy until the first release.
 
 ## Ideas
@@ -76,6 +94,8 @@ building is built there.
 | 2026-12-29 | Blueprints are items that build a building where you click. They cost something in survival and are free in creative. |
 | 2026-12-29 | Pay with materials at a Drafting Table that lists all buildings; a price is at least what the blocks are worth. First building: the Starter Hut. |
 | 2026-12-29 | Chosen while building, open to change: a blueprint is used up after one building; the building appears at once; only natural ground and plants are replaced. |
+| 2026-12-29 | Blueprints are single use (confirmed). Added: Big House, Farm House, Castle, Restaurant, Well, stone and wooden walls with corners. |
+| 2026-12-29 | Buildings work on hills: dig in and add a foundation, up to a limit. Wall pieces slide against each other; corners are small towers that fit any way round, instead of left and right corner pieces. |
 
 ## Playtest checklist
 
@@ -84,6 +104,10 @@ Things that are built but not confirmed in the game yet.
 - [ ] Creative: take the Starter Hut from the Construction tab and place it. Does it land where you expect?
 - [ ] Survival: craft a Drafting Table, pay for the hut, build it. Is the price fair? Too much wood?
 - [ ] Try it in a normal world with hills, trees and water. How often is it refused, and is the message clear?
-- [ ] Open the door, sleep in the bed, use the chest. Does everything in the hut work?
+- [ ] Are the hill limits right (4 blocks for a hut, 7 for the castle)? Does the foundation look good?
+- [ ] Build a ring of walls with 4 corners. Is it easy to line up? Try it on a hill too.
+- [ ] Walk through every building: stairs, ladders, doors, beds. What should look better?
+- [ ] Is the castle price (1300 cobblestone) fun or too much?
+- [ ] Do the crops grow in the Farm House?
 - [ ] Two players on LAN: does the other player see the building right away?
 - [ ] Dedicated server: a full play session.

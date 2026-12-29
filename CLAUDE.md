@@ -11,7 +11,7 @@ a blueprint; in creative you take them from the creative menu.
 
 - Design, open questions, ideas, decisions log and playtest checklist: [DESIGN.md](DESIGN.md). Read it before building a
   feature. Agree on open questions with the user first.
-- Status: 0.1.0: the Starter Hut blueprint and the Drafting Table. Not playtested by the user yet.
+- Status: 0.1.0: the Drafting Table and 10 blueprints (houses, castle, restaurant, well, walls); hill support. Not playtested by the user yet.
 - Local git repo only for now (no GitHub remote).
 - Sibling mods with the same stack, useful as working examples of Fabric code (don't edit them from here):
   - `../minecraft-adventure-mod` (PAM): config class, networking, screens, saved data, Modrinth release setup.
@@ -37,20 +37,23 @@ a blueprint; in creative you take them from the creative menu.
 - `blueprint/BlueprintItem`: one item for all buildings; the `plan` component (`BlueprintPlan`) says which. `BlueprintItem.of(building)`
   makes the stack. Command: `/give @s construction_mod:blueprint[construction_mod:plan="construction_mod:starter_hut"]`.
 - `blueprint/BuildingPlacer`: checks the place, then builds with vanilla `StructureTemplate.placeInWorld` (all or nothing).
+  Digs into hills, adds foundations, moves animals out, slides wall pieces (`Building.snaps`).
   Block tags `building_ground` and `building_clears` say what may be replaced.
 - `table/`: `DraftingTableBlock`, `DraftingTableMenu` (server takes the price and gives the blueprint), `Cost` (item or tag + count).
-- `client/DraftingTableScreen`: drawn by hand; room for 4 buildings and 5 cost parts.
+- `client/DraftingTableScreen`: drawn by hand; room for 12 buildings and 8 cost parts.
 - `tools/make_buildings.py`: makes the structure files and prints what the blocks are worth. `tools/make_textures.py`: all PNGs.
-- `src/gametest/.../LookTest`: the "robot player" (see Commands): builds in 4 directions, tries refused places, buys at the
-  table. Stops with "Check failed: ..." when something is wrong. Add a check and a screenshot for each new thing. After a
+- `src/gametest/.../LookTest`: the "robot player" (see Commands): builds in 4 directions, tries refused places and hills,
+  compares every building with its file (finds blocks that popped off), joins walls, buys at the table. Stops with "Check failed: ..." when something is wrong. Add a check and a screenshot for each new thing. After a
   far `tp`, wait before `setblock`: it silently fails in chunks that aren't loaded yet.
 
 ## Adding a building
 
-1. A function in `tools/make_buildings.py` (front = highest z, door in the middle, y 0 = floor) and run it, or save one with
-   a Structure Block. New block types need a worth in `print_worth`.
+1. A function in `tools/make_buildings.py` (front = highest z, y 0 = floor) added to the list at the end, and run it. Or save
+   one with a Structure Block. New block types need a line in `worth`.
 2. An entry in `Buildings.java` (size, price at least the printed worth) and in `ALL`.
-3. `building.construction_mod.<name>` in the lang file, a row in the DESIGN.md table, a check in `LookTest`.
+3. `building.construction_mod.<name>` in the lang file, and a row in the DESIGN.md table.
+4. Icon: a drawing in `tools/make_textures.py`, `models/item/blueprint_<name>.json`, a case in `items/blueprint.json`.
+5. `LookTest` tests everything in `Buildings.ALL` by itself; add a `look` for the inside.
 
 ## Stack
 
@@ -76,6 +79,7 @@ a blueprint; in creative you take them from the creative menu.
 - Decompiled sources: `./gradlew genSources`, then the `-sources.jar` under `.gradle/loom-cache/minecraftMaven/`.
 - **Seeing the game (screenshots):** `./gradlew runClientGameTest` starts a real client (needs the desktop display),
   runs `src/gametest/.../LookTest` and saves PNGs to `build/run/clientGameTest/screenshots/` (Read them to look).
+  Takes several minutes: run it in the background, with `vblank_mode=0` in front (a hidden window is slowed down a lot by vsync).
 - `Failed to exec spawn helper` when Gradle starts Java (e.g. after a JDK update): `./gradlew --stop`, then retry.
 - Server smoke test after mixin changes: start `runServer` in the background, wait for `Done (` in the log, check
   for ERROR/Mixin lines, then stop it (`pkill -f KnotServer`; check with `ps -eo pid,args | grep devlaunchinjector`).

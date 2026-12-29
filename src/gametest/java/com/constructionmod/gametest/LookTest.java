@@ -1,6 +1,9 @@
 package com.constructionmod.gametest;
 
 import com.constructionmod.ModContent;
+import com.constructionmod.blueprint.Building;
+import com.constructionmod.blueprint.Buildings;
+import com.constructionmod.client.DraftingTableScreen;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -9,16 +12,26 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.AABB;
 
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -46,6 +59,9 @@ public class LookTest implements FabricClientGameTest {
 
 			buildInEveryDirection();
 			refusals();
+			hills();
+			everyBuilding();
+			walls();
 			draftingTable();
 		}
 	}
@@ -81,13 +97,12 @@ public class LookTest implements FabricClientGameTest {
 		check(state(front.above(2)).is(Blocks.OAK_DOOR), "upper door half" + where);
 		check(state(front.relative(direction, 3).above(7)).is(Blocks.OAK_SLAB), "roof ridge" + where);
 		BlockState pane = state(front.relative(direction, 6).above(2));
-		check(pane.is(Blocks.GLASS_PANE) && pane.getValue(BlockStateProperties.EAST) == (direction.getAxis() == Direction.Axis.Z)
-				&& pane.getValue(BlockStateProperties.NORTH) == (direction.getAxis() == Direction.Axis.X), "window joined to the wall" + where + ": " + pane);
+		check(pane.is(Blocks.GLASS_PANE) && pane.getValue(direction.getAxis() == Direction.Axis.Z ? BlockStateProperties.EAST : BlockStateProperties.NORTH), "window joined to the wall" + where + ": " + pane);
 		BlockState bed = state(front.relative(direction, 5).relative(direction.getCounterClockWise(), 2).above());
 		check(bed.getBlock() instanceof BedBlock, "bed" + where + ": " + bed);
 		check(state(front.relative(direction, 4).relative(direction.getClockWise(), 2).above()).is(Blocks.CHEST), "chest" + where);
-		check(onServer(player -> player.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-				new net.minecraft.world.phys.AABB(front).inflate(15)).isEmpty()), "nothing dropped" + where);
+		check(onServer(player -> player.level().getEntitiesOfClass(ItemEntity.class,
+				new AABB(front).inflate(15)).isEmpty()), "nothing dropped" + where);
 	}
 
 	private void refusals() {
@@ -101,12 +116,14 @@ public class LookTest implements FabricClientGameTest {
 		check(state(new BlockPos(1, -60, 95)).is(Blocks.CHEST), "the chest is still there");
 		context.takeScreenshot(TestScreenshotOptions.of("refused_chest"));
 
-		run("summon cow 40.5 -60 95.5 {NoAI:1b}");
-		refused(40, 100, "cow");
+		run("summon zombie 40.5 -60 95.5 {NoAI:1b,Silent:1b,equipment:{head:{id:\"stone\"}}}");
+		refused(40, 100, "zombie");
+		run("kill @e[type=zombie]");
 
 		// A cliff: the ground is gone except for the first two rows
 		run("fill 70 -64 80 90 -61 96 air");
 		refused(80, 100, "cliff");
+		context.takeScreenshot(TestScreenshotOptions.of("refused_cliff"));
 
 		run("fill 117 -60 92 123 -60 98 water");
 		refused(120, 100, "water");
@@ -133,7 +150,163 @@ public class LookTest implements FabricClientGameTest {
 		check(state(new BlockPos(x, GROUND_Y + 6, z - 4)) == ridge, "nothing built: " + what);
 	}
 
+	private void hills() {
+		run("clear @p");
+		run("item replace entity @p weapon.mainhand with " + HUT + " 5");
+		// Uphill: a step up after every second row, up to 3 high. A cow in the way is moved out.
+		load(0, 300);
+		for (int step = 1; step <= 3; step++) {
+			run("fill -8 %1$d 280 8 %1$d %2$d dirt".formatted(GROUND_Y + step, 298 - 2 * step));
+		}
+		run("summon cow 0.5 -58 294.5 {NoAI:1b}");
+		BlockPos front = useBlueprint(0, 300, Direction.NORTH);
+		checkHut(front, Direction.NORTH);
+		check(state(new BlockPos(4, GROUND_Y + 1, 293)).is(Blocks.DIRT), "the hill next to the hut stays");
+		check(onServer(player -> player.level().getEntitiesOfClass(Cow.class, player.getBoundingBox().inflate(3)).size()) == 1, "the cow was moved out");
+		view(front, Direction.NORTH, 9, "hut_uphill");
+
+		// Downhill: 3 blocks lower behind the first rows
+		load(40, 300);
+		run("fill 30 %d 285 50 %d 296 air".formatted(GROUND_Y - 2, GROUND_Y));
+		front = useBlueprint(40, 300, Direction.NORTH);
+		checkHut(front, Direction.NORTH);
+		check(state(new BlockPos(37, GROUND_Y - 2, 292)).is(Blocks.COBBLESTONE), "stone foundation outside");
+		check(state(new BlockPos(40, GROUND_Y - 2, 294)).is(Blocks.DIRT), "dirt inside the foundation");
+		check(count(ModContent.BLUEPRINT) == 3, "both huts used a blueprint");
+		run("tp @p 28.5 -59 300.5 facing 40 -60 294");
+		context.waitTicks(20);
+		context.takeScreenshot(TestScreenshotOptions.of("hut_downhill"));
+
+		// A roof of dirt is not a hill
+		load(80, 300);
+		run("fill 77 -57 292 83 -57 298 dirt");
+		refused(80, 300, "dirt roof");
+		// Too high to dig away
+		load(120, 300);
+		run("fill 117 -60 290 123 -55 296 dirt");
+		refused(120, 300, "steep hill");
+	}
+
+	/** Builds every building once and compares all blocks with its file, so nothing popped off. */
+	private void everyBuilding() {
+		run("gamemode creative @p");
+		int x = 0;
+		for (Building building : Buildings.ALL) {
+			load(x, 400);
+			run("item replace entity @p weapon.mainhand with construction_mod:blueprint[construction_mod:plan=\"%s\"]".formatted(building.id()));
+			BlockPos front = useBlueprint(x, 400, Direction.NORTH);
+			context.waitTicks(20);
+			BlockPos origin = front.offset(-(building.width() / 2), 0, 1 - building.depth());
+			String wrong = onServer(player -> compare((ServerLevel) player.level(), building, origin));
+			check(wrong.isEmpty(), building.id() + ": " + wrong);
+			view(front, Direction.NORTH, Math.max(building.width(), building.height()), building.id().getPath());
+			switch (building.id().getPath()) {
+				case "big_house" -> {
+					look("big_house_down", front.offset(3, 1, -2), 135, 15);
+					look("big_house_up", front.offset(-4, 6, -2), -135, 20);
+				}
+				case "farm_house" -> look("farm_house_inside", front.offset(1, 1, -6), 160, 20);
+				case "castle" -> {
+					look("castle_yard", front.offset(0, 1, -2), 180, -5);
+					look("castle_walkway", front.offset(-5, 5, -2), -90, 10);
+					look("castle_keep", front.offset(0, 1, -12), 180, 5);
+					look("castle_above", front.offset(-14, 18, 8), -145, 40);
+				}
+				case "restaurant" -> look("restaurant_inside", front.offset(0, 1, -4), 160, 10);
+				case "stone_wall_corner" -> look("stone_wall_corner_back", front.offset(3, 1, -9), 25, -10);
+				case "wooden_wall_corner" -> look("wooden_wall_corner_back", front.offset(3, 1, -7), 25, -10);
+				default -> { }
+			}
+			x += 60;
+		}
+	}
+
+	private static String compare(ServerLevel level, Building building, BlockPos origin) {
+		StructureTemplate template = level.getStructureManager().get(building.id()).orElseThrow();
+		if (!template.getSize().equals(new Vec3i(building.width(), building.height(), building.depth()))) {
+			return "size in Buildings.java is wrong, the file has " + template.getSize();
+		}
+		CompoundTag tag = template.save(new CompoundTag());
+		ListTag palette = tag.getListOrEmpty("palette");
+		StringBuilder wrong = new StringBuilder();
+		tag.getListOrEmpty("blocks").compoundStream().forEach(block -> {
+			ListTag pos = block.getListOrEmpty("pos");
+			BlockPos at = origin.offset(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0));
+			String expected = palette.getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "");
+			String actual = BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock()).toString();
+			if (!expected.equals(actual)) {
+				wrong.append(pos).append(' ').append(expected).append(" is ").append(actual).append("; ");
+			}
+		});
+		int items = level.getEntitiesOfClass(ItemEntity.class, new AABB(origin).inflate(30)).size();
+		return items == 0 ? wrong.toString() : wrong + " dropped items: " + items;
+	}
+
+	/** Clicks right beside each piece: the next one must slide against it. */
+	private void walls() {
+		wallWithCorner("stone_wall", 0, Blocks.STONE_BRICKS, 5);
+		wallWithCorner("wooden_wall", 60, Blocks.SPRUCE_LOG, 3);
+	}
+
+	private void wallWithCorner(String wall, int x, Block block, int corner) {
+		load(x, 500);
+		String item = "item replace entity @p weapon.mainhand with construction_mod:blueprint[construction_mod:plan=\"construction_mod:%s\"]";
+		run(item.formatted(wall));
+		// Covers x-4 to x+3, front row at z 498
+		BlockPos first = useBlueprint(x, 500, Direction.NORTH);
+		useBlueprint(x + 4, 500, Direction.NORTH);
+		check(state(first.offset(4, 3, 0)).is(block) && state(first.offset(11, 1, 0)).is(state(first.offset(3, 1, 0)).getBlock()),
+				wall + ": second piece touches the first");
+		check(state(first.offset(12, 1, 0)).isAir(), wall + ": second piece ends after 8 blocks");
+		run(item.formatted(wall + "_corner"));
+		useBlueprint(x + 12, 500, Direction.NORTH);
+		int outside = x + 12 + corner - 1;
+		check(!state(new BlockPos(x + 12, -60, 498)).isAir() && !state(new BlockPos(outside, -60, 498)).isAir()
+				&& state(new BlockPos(outside + 1, -60, 498)).isAir(), wall + ": corner touches the wall");
+		// Round the corner: standing outside on the right, clicking the block behind the corner
+		run(item.formatted(wall));
+		useBlueprint(outside + 2, 498 - corner, Direction.WEST);
+		check(!state(new BlockPos(outside, -60, 498 - corner)).isAir() && !state(new BlockPos(outside, -60, 498 - corner - 7)).isAir()
+				&& state(new BlockPos(outside, -60, 498 - corner - 8)).isAir(), wall + ": wall goes on after the corner");
+		run("tp @p %d -53 512 facing %d -60 494".formatted(x - 2, x + 9));
+		context.waitTicks(20);
+		context.takeScreenshot(TestScreenshotOptions.of(wall + "_line"));
+		run("tp @p %d -50 480 facing %d -60 496".formatted(x - 2, x + 11));
+		context.waitTicks(20);
+		context.takeScreenshot(TestScreenshotOptions.of(wall + "_line_back"));
+	}
+
+	/** Goes there first, so commands like fill work (they fail silently in chunks that aren't loaded). */
+	private void load(int x, int z) {
+		run("tp @p %d.5 -60 %d.5 180 40".formatted(x, z));
+		context.waitTicks(30);
+	}
+
+	/** Screenshot of the front, from the left, flying. */
+	private void view(BlockPos front, Direction direction, int distance, String name) {
+		run("gamemode creative @p");
+		BlockPos from = front.relative(direction, -distance).relative(direction.getClockWise(), -distance * 2 / 3);
+		run("tp @p %d %d %d facing %d %d %d".formatted(from.getX(), GROUND_Y + 2 + distance / 2, from.getZ(),
+				front.relative(direction, 3).getX(), GROUND_Y + 2, front.relative(direction, 3).getZ()));
+		context.waitTicks(25);
+		context.takeScreenshot(TestScreenshotOptions.of(name));
+		run("gamemode survival @p");
+		if (name.startsWith("hut")) {
+			return;
+		}
+		run("gamemode creative @p");
+	}
+
+	private void look(String name, BlockPos feet, int yaw, int pitch) {
+		run("gamemode spectator @p");
+		run("tp @p %d.5 %d %d.5 %d %d".formatted(feet.getX(), feet.getY(), feet.getZ(), yaw, pitch));
+		context.waitTicks(20);
+		context.takeScreenshot(TestScreenshotOptions.of(name));
+		run("gamemode creative @p");
+	}
+
 	private void draftingTable() {
+		run("gamemode survival @p");
 		run("clear @p");
 		run("tp @p 0.5 -60 200.5 180 35");
 		context.waitTicks(30);
@@ -172,6 +345,12 @@ public class LookTest implements FabricClientGameTest {
 		pressMake();
 		check(count(ModContent.BLUEPRINT) == 2, "free in creative");
 		context.takeScreenshot(TestScreenshotOptions.of("table_creative"));
+		// The most kinds of materials, and the biggest number
+		for (Building building : List.of(Buildings.FARM_HOUSE, Buildings.CASTLE)) {
+			context.runOnClient(mc -> ((DraftingTableScreen) mc.gui.screen()).select(Buildings.ALL.indexOf(building)));
+			context.waitTicks(2);
+			context.takeScreenshot(TestScreenshotOptions.of("table_" + building.id().getPath()));
+		}
 		context.setScreen(() -> null);
 	}
 

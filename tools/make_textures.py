@@ -10,6 +10,7 @@ OUT = Path("src/main/resources/assets/construction_mod/textures")
 random.seed(7)
 
 BLUE, GRID, EDGE, LINE = (38, 84, 158), (58, 106, 182), (22, 52, 108), (232, 242, 255)
+SOFT = (128, 172, 232)
 WOOD, WOOD_LINE, WOOD_DARK = (176, 140, 86), (140, 108, 62), (104, 78, 44)
 
 
@@ -30,7 +31,122 @@ def house(draw, x, y):
     draw.point([(x + 3, y + 5)], fill=LINE)
 
 
-def blueprint():
+# 10 wide, 10 high: # = white, o = light blue
+DRAWINGS = {
+    "big_house": """
+....##....
+..######..
+##########
+.oooooooo.
+.o#oo#oo#.
+.oooooooo.
+.########.
+.#.####.#.
+.###..###.
+.###..###.""",
+    "farm_house": """
+...#......
+..###.....
+.#####....
+#######...
+.ooooo....
+.oo.oo.#.#
+.oo.oo####
+.......#.#
+o.o.o.o.o.
+.o.o.o.o.o""",
+    "castle": """
+#.#....#.#
+###....###
+###....###
+###.##.###
+##########
+##########
+####..####
+###....###
+###....###
+###....###""",
+    "restaurant": """
+#.#.#...##
+#.#.#..###
+#.#.#..###
+#####..###
+.###...###
+..#....##.
+..#.....#.
+..#.....#.
+..#.....#.
+..#.....#.""",
+    "well": """
+....##....
+..######..
+##########
+.#......#.
+.#..o...#.
+.#..o...#.
+.#.###..#.
+##########
+#oo##oo##o
+##########""",
+    "stone_wall": """
+..........
+##..##..##
+##..##..##
+##########
+ooo#oooo#o
+##########
+o#oooo#ooo
+##########
+ooo#oooo#o
+##########""",
+    "stone_wall_corner": """
+#.#.#.....
+#####.....
+#####.....
+##.##.....
+#####.#.#.
+##########
+#####ooooo
+#####ooooo
+##.##ooooo
+##.##ooooo""",
+    "wooden_wall": """
+..........
+#..#..#..#
+#..#..#..#
+#oo#oo#oo#
+#oo#oo#oo#
+#oo#oo#oo#
+#oo#oo#oo#
+#oo#oo#oo#
+#oo#oo#oo#
+##########""",
+    "wooden_wall_corner": """
+..#.......
+.###......
+#####.....
+#...#.....
+#o#o#.....
+#####..#..
+#ooo#oo#oo
+#ooo#oo#oo
+#ooo#oo#oo
+##########""",
+}
+
+
+def paper(drawing):
+    """A blueprint with one of the drawings above."""
+    img = blueprint(False)
+    for y, row in enumerate(drawing.split()):
+        assert len(row) == 10, row
+        for x, dot in enumerate(row):
+            if dot != ".":
+                img.putpixel((x + 3, y + 3), (LINE if dot == "#" else SOFT) + (255,))
+    return img
+
+
+def blueprint(with_house=True):
     img = Image.new("RGBA", (16, 16))
     d = ImageDraw.Draw(img)
     d.rectangle([2, 1, 13, 14], fill=BLUE, outline=EDGE)
@@ -42,7 +158,8 @@ def blueprint():
     for y in (1, 14):
         d.line([(1, y), (14, y)], fill=(120, 164, 226))
         d.line([(1, y + 1 if y == 1 else y - 1), (14, y + 1 if y == 1 else y - 1)], fill=EDGE)
-    house(d, 4, 4)
+    if with_house:
+        house(d, 4, 4)
     return img
 
 
@@ -92,7 +209,10 @@ def table_top():
     return img
 
 
-save(blueprint(), "item/blueprint.png")
+save(blueprint(False), "item/blueprint.png")
+save(blueprint(), "item/blueprint_starter_hut.png")
+for name, drawing in DRAWINGS.items():
+    save(paper(drawing), f"item/blueprint_{name}.png")
 save(table_side(), "block/drafting_table_side.png")
 save(table_front(), "block/drafting_table_front.png")
 save(table_top(), "block/drafting_table_top.png")

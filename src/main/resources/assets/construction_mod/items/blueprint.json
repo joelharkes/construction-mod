@@ -1,6 +1,83 @@
 {
 	"model": {
-		"type": "minecraft:model",
-		"model": "construction_mod:item/blueprint"
+		"type": "minecraft:select",
+		"property": "minecraft:component",
+		"component": "construction_mod:plan",
+		"cases": [
+			{
+				"when": "construction_mod:starter_hut",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_starter_hut"
+				}
+			},
+			{
+				"when": "construction_mod:big_house",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_big_house"
+				}
+			},
+			{
+				"when": "construction_mod:farm_house",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_farm_house"
+				}
+			},
+			{
+				"when": "construction_mod:castle",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_castle"
+				}
+			},
+			{
+				"when": "construction_mod:restaurant",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_restaurant"
+				}
+			},
+			{
+				"when": "construction_mod:well",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_well"
+				}
+			},
+			{
+				"when": "construction_mod:stone_wall",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_stone_wall"
+				}
+			},
+			{
+				"when": "construction_mod:stone_wall_corner",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_stone_wall_corner"
+				}
+			},
+			{
+				"when": "construction_mod:wooden_wall",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_wooden_wall"
+				}
+			},
+			{
+				"when": "construction_mod:wooden_wall_corner",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_wooden_wall_corner"
+				}
+			}
+		],
+		"fallback": {
+			"type": "minecraft:model",
+			"model": "construction_mod:item/blueprint"
+		}
 	}
 }
