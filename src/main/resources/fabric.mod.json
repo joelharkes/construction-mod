@@ -3,11 +3,17 @@
 	"id": "construction_mod",
 	"version": "${version}",
 	"name": "Construction Mod",
-	"description": "Blueprint items that build a whole building where you click.",
+	"description": "Blueprint items that build a whole building where you click, with a live preview.",
 	"authors": [
 		"joel"
 	],
+	"contact": {
+		"homepage": "https://github.com/joelharkes/construction-mod",
+		"sources": "https://github.com/joelharkes/construction-mod",
+		"issues": "https://github.com/joelharkes/construction-mod/issues"
+	},
 	"license": "MIT",
+	"icon": "assets/construction_mod/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [

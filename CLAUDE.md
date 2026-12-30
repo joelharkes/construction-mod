@@ -12,7 +12,10 @@ a blueprint; in creative you take them from the creative menu.
 - Design, open questions, ideas, decisions log and playtest checklist: [DESIGN.md](DESIGN.md). Read it before building a
   feature. Agree on open questions with the user first.
 - Status: 0.1.0: the Drafting Table and 30 blueprints (houses, castle, mine, ship, walls, roads, bridge, ...), live preview, hill support. Not playtested by the user yet.
-- Local git repo only for now (no GitHub remote).
+- Public repo: https://github.com/joelharkes/construction-mod. Everything committed is public: never write names, ages or family details
+  (say "the designer"). Private notes go in `CLAUDE.local.md` (git-ignored). Commit per feature/change.
+- Must keep working next to our other mods, in any combination and without needing them: see
+  [mod-compatibility.md](https://github.com/joelharkes/pam/blob/main/docs/mod-compatibility.md) (locally in `../minecraft-adventure-mod/docs/`).
 - Sibling mods with the same stack, useful as working examples of Fabric code (don't edit them from here):
   - `../minecraft-adventure-mod` (PAM): config class, networking, screens, saved data, Modrinth release setup.
   - `../war-mod`: crafting tables with a price list and Craft buttons (`table/`), 3D item previews.
@@ -89,6 +92,16 @@ a blueprint; in creative you take them from the creative menu.
 - `Failed to exec spawn helper` when Gradle starts Java (e.g. after a JDK update): `./gradlew --stop`, then retry.
 - Server smoke test after mixin changes: start `runServer` in the background, wait for `Done (` in the log, check
   for ERROR/Mixin lines, then stop it (`pkill -f KnotServer`; check with `ps -eo pid,args | grep devlaunchinjector`).
+
+## Release
+
+- Bump `version` in `gradle.properties`, add a `## X.Y.Z` section on top of `CHANGELOG.md` (for players, simple English), commit,
+  and push the tag `vX.Y.Z`: `.github/workflows/release.yml` makes the GitHub release. Ask the user before pushing a tag.
+- `release_channel` is alpha, beta or release. Not on Modrinth yet: that needs a project there, its id in `modrinth_project_id` and the
+  repo secret `MODRINTH_TOKEN`.
+- `install.sh` and `install.ps1` install the newest GitHub release. They read `minecraft_version` and `fabric_api_version` from
+  `gradle.properties` at the tag and need the jar name `<mod id>-<version>.jar`. Change both together. Same scripts as in PAM.
+- Screenshots for the README are in `docs/screenshots/` (JPG, quality 88).
 
 ## Conventions
 
