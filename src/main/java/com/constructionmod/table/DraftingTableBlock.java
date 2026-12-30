@@ -1,7 +1,5 @@
 package com.constructionmod.table;
 
-import com.mojang.serialization.MapCodec;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
@@ -16,16 +14,10 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Right-click opens the list of blueprints you can make. */
 public class DraftingTableBlock extends Block {
-	public static final MapCodec<DraftingTableBlock> CODEC = simpleCodec(DraftingTableBlock::new);
 	private static final Component TITLE = Component.translatable("container.construction_mod.drafting_table");
 
 	public DraftingTableBlock(Properties properties) {
 		super(properties);
-	}
-
-	@Override
-	protected MapCodec<DraftingTableBlock> codec() {
-		return CODEC;
 	}
 
 	@Override

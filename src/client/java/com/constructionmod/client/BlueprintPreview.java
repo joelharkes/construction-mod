@@ -14,7 +14,7 @@ import com.constructionmod.network.BuildPayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.InvalidateRenderStateCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -26,9 +26,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -216,7 +219,10 @@ public final class BlueprintPreview {
 				return Optional.empty();
 			}
 			try (InputStream in = Files.newInputStream(path)) {
-				return Optional.of(BuildingShape.read(BuiltInRegistries.BLOCK, NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap())));
+				// The files are from an older Minecraft: update them like vanilla does, or the blocks can't be read
+				CompoundTag tag = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+				tag = DataFixTypes.STRUCTURE.updateToCurrentVersion(Minecraft.getInstance().getFixerUpper(), tag, NbtUtils.getDataVersion(tag));
+				return Optional.of(BuildingShape.read(BuiltInRegistries.BLOCK, tag));
 			} catch (IOException e) {
 				ConstructionMod.LOGGER.warn("No preview, can't read {}", file, e);
 				return Optional.empty();
@@ -224,7 +230,7 @@ public final class BlueprintPreview {
 		}).orElse(null);
 	}
 
-	private static void draw(LevelRenderContext context) {
+	private static void draw(LevelSubmitContext context) {
 		Placement shown = placement;
 		Target at = target;
 		BuildingShape shape = at == null ? null : shape(at.building());

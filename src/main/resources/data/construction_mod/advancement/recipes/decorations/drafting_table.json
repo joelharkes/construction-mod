@@ -13,7 +13,7 @@
 		},
 		"has_the_recipe": {
 			"conditions": {
-				"recipe": "construction_mod:drafting_table"
+				"recipes": "construction_mod:drafting_table"
 			},
 			"trigger": "minecraft:recipe_unlocked"
 		}

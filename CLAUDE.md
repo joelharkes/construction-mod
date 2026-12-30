@@ -11,7 +11,7 @@ a blueprint; in creative you take them from the creative menu.
 
 - Design, open questions, ideas, decisions log and playtest checklist: [DESIGN.md](DESIGN.md). Read it before building a
   feature. Agree on open questions with the user first.
-- Status: 0.1.0: the Drafting Table and 30 blueprints (houses, castle, mine, ship, walls, roads, bridge, ...), live preview, hill support. Not playtested by the user yet.
+- Status: 0.2.0: the Drafting Table and 30 blueprints (houses, castle, mine, ship, walls, roads, bridge, ...), live preview, hill support. Not playtested by the user yet.
 - Public repo: https://github.com/joelharkes/construction-mod. Everything committed is public: never write names, ages or family details
   (say "the designer"). Private notes go in `CLAUDE.local.md` (git-ignored). Commit per feature/change.
 - Must keep working next to our other mods, in any combination and without needing them: see
@@ -66,8 +66,8 @@ a blueprint; in creative you take them from the creative menu.
 
 ## Stack
 
-- Minecraft **26.2**, Fabric Loader 0.20.1 (mod accepts >=0.19.5), Fabric API 0.161.0+26.2
-- Loom 1.19.3 (`net.fabricmc.fabric-loom` plugin), Gradle 9.8 wrapper, Java 25
+- Minecraft **26.4.1**, Fabric Loader 0.20.1 (mod accepts >=0.19.5), Fabric API 0.170.1+26.4.1
+- Loom 1.20.2 (`net.fabricmc.fabric-loom` plugin), Gradle 9.9 wrapper, Java 25
 - Minecraft is **unobfuscated since 26.1**: Mojang names, no Yarn/mappings.
   Note the 1.21.11+ renames: `Identifier` (not ResourceLocation), `ResourceKey.identifier()`.
 - Split client/main source sets (`src/main` runs on both sides, `src/client` only on the client).
@@ -83,7 +83,7 @@ a blueprint; in creative you take them from the creative menu.
   The first Ctrl+F5 needs `./gradlew build` (or `./gradlew vscode`) to have run once, so `.gradle/loom-cache/launch.cfg` exists.
 - `./gradlew runServer --args="--nogui"`: dev server (run dir `run/`; accept `run/eula.txt` the first time)
 - Look up vanilla signatures with javap against
-  `~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-common-deobf/26.2/minecraft-common-deobf-26.2.jar`
+  `~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-common-deobf/26.4.1/minecraft-common-deobf-26.4.1.jar`
   (client-only classes: `minecraft-clientonly-deobf`). Vanilla JSON (recipes, loot tables, lang) can be unzipped from it.
 - Decompiled sources: `./gradlew genSources`, then the `-sources.jar` under `.gradle/loom-cache/minecraftMaven/`.
 - **Seeing the game (screenshots):** `./gradlew runClientGameTest` starts a real client (needs the desktop display),

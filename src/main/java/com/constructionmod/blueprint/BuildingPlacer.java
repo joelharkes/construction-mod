@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -68,7 +69,7 @@ public final class BuildingPlacer {
 
 	/** @return null if it was built, else why not */
 	private static @Nullable Component place(ServerLevel level, ServerPlayer player, Building building, BlockPos ground, Direction away) {
-		StructureTemplate template = level.getStructureManager().get(building.id()).orElse(null);
+		StructureTemplate template = level.getStructureTemplateManager().get(building.id()).orElse(null);
 		if (template == null) {
 			ConstructionMod.LOGGER.warn("No structure file for building {}", building.id());
 			return Component.translatable("message.construction_mod.unknown_building");
@@ -117,7 +118,7 @@ public final class BuildingPlacer {
 			BlockPos pos = placement.origin().offset(StructureTemplate.transform(inside, Mirror.NONE, placement.rotation(), BlockPos.ZERO));
 			BlockState state = level.getBlockState(pos);
 			if (state.is(Placement.ORES)) {
-				Block.getDrops(state, level, pos, null, player, pickaxe).forEach(player.getInventory()::placeItemBackInInventory);
+				Block.getDrops(state, level, pos, null, player, pickaxe).forEach(drop -> player.getInventory().placeItemBackInInventory(drop, Prediction.SERVER_ONLY));
 			}
 		}
 	}

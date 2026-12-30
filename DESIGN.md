@@ -124,6 +124,7 @@ place a corner standing outside.
 
 | Date | Decision |
 |------|----------|
+| 2026-12-30 | 0.2.0: moved to Minecraft 26.4.1, together with our other mods. Nothing in the mod itself changed. |
 | 2026-12-30 | Public on GitHub, first release 0.1.0. Must work together with PAM and our other mods. |
 | 2026-12-29 | Repo created: Fabric, Minecraft 26.2, mod ID `construction_mod` (working name), same stack as PAM and the other mods in `~/dev`. Separate mod: it does not need PAM. |
 | 2026-12-29 | Blueprints are items that build a building where you click. They cost something in survival and are free in creative. |

@@ -444,7 +444,7 @@ public class LookTest implements FabricClientGameTest {
 	}
 
 	private static String compare(ServerLevel level, Building building, BlockPos origin) {
-		StructureTemplate template = level.getStructureManager().get(building.id()).orElseThrow();
+		StructureTemplate template = level.getStructureTemplateManager().get(building.id()).orElseThrow();
 		if (!template.getSize().equals(new Vec3i(building.width(), building.height(), building.depth()))) {
 			return "size in Buildings.java is wrong, the file has " + template.getSize();
 		}
@@ -454,7 +454,7 @@ public class LookTest implements FabricClientGameTest {
 		tag.getListOrEmpty("blocks").compoundStream().forEach(block -> {
 			ListTag pos = block.getListOrEmpty("pos");
 			BlockPos at = origin.offset(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0));
-			String expected = palette.getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "");
+			String expected = palette.getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("id", "");
 			String actual = BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock()).toString();
 			if (!expected.equals(actual)) {
 				wrong.append(pos).append(' ').append(expected).append(" is ").append(actual).append("; ");

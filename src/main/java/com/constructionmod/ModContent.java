@@ -21,7 +21,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -39,7 +39,7 @@ public final class ModContent {
 	public static final Block DRAFTING_TABLE = registerBlock("drafting_table", DraftingTableBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.WOOD)
 			.strength(2.5f)
-			.sound(SoundType.WOOD)
+			.sound(BlockSoundSets.WOOD)
 			.ignitedByLava());
 	public static final Item DRAFTING_TABLE_ITEM = registerItem("drafting_table",
 			p -> new BlockItem(DRAFTING_TABLE, p.useBlockDescriptionPrefix()), new Item.Properties());

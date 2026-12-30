@@ -7,6 +7,7 @@ import com.constructionmod.blueprint.Buildings;
 
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -43,7 +44,7 @@ public class DraftingTableMenu extends AbstractContainerMenu {
 		if (!Cost.pay(player, building.cost())) {
 			return false;
 		}
-		player.getInventory().placeItemBackInInventory(BlueprintItem.of(building));
+		player.getInventory().placeItemBackInInventory(BlueprintItem.of(building), Prediction.SERVER_ONLY);
 		access.execute((level, pos) -> level.playSound(null, pos, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.BLOCKS, 1.0f, 1.0f));
 		return true;
 	}

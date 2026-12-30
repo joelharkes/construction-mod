@@ -10,7 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -73,8 +73,11 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractBackground(graphics, mouseX, mouseY, a);
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float a = graphics.partialTicks();
+		super.extractBackground(graphics);
 		int x0 = leftPos;
 		int y0 = topPos;
 
@@ -93,7 +96,7 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 		graphics.fill(x0 + BAR_X + 1, barY + 1, x0 + BAR_X + BAR_WIDTH, barY + barLength, 0xFF555555);
 
 		for (Slot slot : menu.slots) {
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x0 + slot.x - 1, y0 + slot.y - 1, 18, 18);
+			graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x0 + slot.x - 1, y0 + slot.y - 1, 18, 18);
 		}
 		for (int i = firstShown(); i < endShown(); i++) {
 			int bx = entryX(i);
@@ -111,8 +114,8 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		super.extractLabels(graphics, mouseX, mouseY);
+	protected void extractLabels(GuiGraphicsExtractor graphics) {
+		super.extractLabels(graphics);
 		Building building = building();
 		graphics.text(font, building.name(), INFO_X, 20, TEXT, false);
 		graphics.text(font, Component.translatable("item.construction_mod.blueprint.size", building.width(), building.depth(), building.height()),
@@ -128,8 +131,10 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 	}
 
 	@Override
-	protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		super.extractTooltip(graphics, mouseX, mouseY);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		super.extractRenderState(graphics);
 		for (int i = firstShown(); i < endShown(); i++) {
 			if (isOverEntry(i, mouseX, mouseY)) {
 				graphics.setTooltipForNextFrame(font, Buildings.ALL.get(i).name(), mouseX, mouseY);
@@ -164,7 +169,7 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 	}
 
 	private void scrollTo(int row) {
-		scroll = Mth.clamp(row, 0, maxScroll());
+		scroll = Math.clamp(row, 0, maxScroll());
 	}
 
 	private int entryX(int index) {
@@ -194,7 +199,7 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 	public void select(int index) {
 		selected = index;
 		int row = index / LIST_COLUMNS;
-		scrollTo(Mth.clamp(scroll, row - LIST_ROWS + 1, row));
+		scrollTo(Math.clamp(scroll, row - LIST_ROWS + 1, row));
 	}
 
 	private boolean isOverList(double mouseX, double mouseY) {
@@ -241,7 +246,7 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
 		for (int i = firstShown(); i < endShown(); i++) {
 			if (isOverEntry(i, event.x(), event.y())) {
 				select(i);
-				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
 				return true;
 			}
 		}

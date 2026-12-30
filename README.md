@@ -5,7 +5,7 @@
 <h1 align="center">Construction Mod</h1>
 
 <p align="center"><b>One click, one castle.</b><br>
-A Fabric mod for Minecraft 26.2 with blueprints that build a whole building where you click.</p>
+A Fabric mod for Minecraft 26.4.1 with blueprints that build a whole building where you click.</p>
 
 ---
 
@@ -52,7 +52,7 @@ hills are fine: the building digs in, or gets a foundation.
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft **26.2**.
+1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft **26.4.1**.
 2. Download [Fabric API](https://modrinth.com/mod/fabric-api).
 3. Download Construction Mod from the [releases page](https://github.com/joelharkes/construction-mod/releases).
 4. Put both jars in your `mods` folder.

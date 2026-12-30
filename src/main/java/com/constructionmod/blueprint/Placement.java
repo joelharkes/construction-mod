@@ -284,7 +284,7 @@ public record Placement(BlockPos origin, Rotation rotation, BoundingBox box, @Nu
 			List<Mob> animals = new ArrayList<>();
 			if (!inside.isEmpty()) {
 				Set<BlockPos> touched = new HashSet<>(foundation);
-				for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(shape.size()).offset(-1, -1, -1))) {
+				for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(shape.size().getX() - 1, shape.size().getY() - 1, shape.size().getZ() - 1))) {
 					if (shape.get(pos.getX(), pos.getY(), pos.getZ()) != null) {
 						touched.add(origin.offset(turn(pos)));
 					}
