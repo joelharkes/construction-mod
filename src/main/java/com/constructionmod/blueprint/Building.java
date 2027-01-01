@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * One building a blueprint can make.
@@ -13,10 +14,20 @@ import java.util.List;
  * @param id    also the name of its structure file: data/(namespace)/structure/(path).nbt
  * @param width blocks from left to right, seen from the front
  * @param floor which layer of the file is the floor (level with the ground); layers below it are underground
+ * @param category where it is in the Drafting Table
  * @param kind  how it fits in the world and against other pieces
  * @param cost  what its blueprint costs at the Drafting Table
  */
-public record Building(Identifier id, int width, int depth, int height, int floor, Kind kind, List<Cost> cost) {
+public record Building(Identifier id, Category category, int width, int depth, int height, int floor, Kind kind, List<Cost> cost) {
+	/** In the order of the Drafting Table. Lang key: category.construction_mod.(name) */
+	public enum Category {
+		HOMES, WORK, DEFENCE, ROADS, ADVENTURE, MACHINES, PARTS;
+
+		public Component displayName() {
+			return Component.translatable("category.construction_mod." + name().toLowerCase(Locale.ROOT));
+		}
+	}
+
 	public enum Kind {
 		/** Stands on the ground, with a foundation on a slope. */
 		HOUSE,
@@ -37,5 +48,10 @@ public record Building(Identifier id, int width, int depth, int height, int floo
 
 	public Component name() {
 		return name(id);
+	}
+
+	/** One line on what it is for. Lang key: building.(namespace).(path).about */
+	public Component about() {
+		return Component.translatable(id.toLanguageKey("building") + ".about");
 	}
 }

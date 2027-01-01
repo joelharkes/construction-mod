@@ -17,9 +17,13 @@ OUT = Path("src/main/resources/data/construction_mod/structure")
 DATA_VERSION = 4903  # Minecraft 26.2
 
 
-# --- A tiny NBT writer: int, str, list and dict are all a structure file needs ---
+# --- A tiny NBT writer: byte, int, str, list and dict are all a structure file needs ---
+class Byte(int):
+    pass
+
+
 def tag_id(v):
-    return {int: 3, str: 8, list: 9, dict: 10}[type(v)]
+    return {Byte: 1, int: 3, str: 8, list: 9, dict: 10}[type(v)]
 
 
 def text(s):
@@ -28,6 +32,8 @@ def text(s):
 
 
 def payload(v):
+    if isinstance(v, Byte):
+        return struct.pack(">b", v)
     if isinstance(v, int):
         return struct.pack(">i", v)
     if isinstance(v, str):
@@ -44,6 +50,9 @@ class Building:
         self.size = (width, height, depth)
         # Air everywhere, so grass and flowers inside are cleared
         self.floor = floor
+        # What is inside hoppers and dispensers, and what that is worth
+        self.contents = {}
+        self.extra = Counter()
         self.blocks = {} if empty else {(x, y, z): ("air", ()) for y in range(height) for z in range(depth) for x in range(width)}
 
     def set(self, x, y, z, block, **props):
@@ -117,6 +126,58 @@ class Building:
         self.set(x, y, z, wood + "_fence")
         self.set(x, y + 1, z, wood + "_pressure_plate", powered="false")
 
+    # Redstone. Directions say where the signal goes; the game's own "facing" of repeaters and comparators is the other way.
+    def dust(self, x, y, z, power=0):
+        """Lies on the block below. How it is joined is worked out when saving."""
+        self.set(x, y, z, "redstone_wire", power=str(power))
+
+    def repeater(self, x, y, z, to, delay=1, powered=False):
+        self.set(x, y, z, "repeater", facing=OPPOSITE[to], delay=str(delay), locked="false", powered=str(powered).lower())
+
+    def comparator(self, x, y, z, to):
+        self.set(x, y, z, "comparator", facing=OPPOSITE[to], mode="compare", powered="false")
+
+    def red_torch(self, x, y, z, facing=None, lit=True):
+        """facing = away from the block it hangs on; None = standing."""
+        if facing:
+            self.set(x, y, z, "redstone_wall_torch", facing=facing, lit=str(lit).lower())
+        else:
+            self.set(x, y, z, "redstone_torch", lit=str(lit).lower())
+
+    def switch(self, x, y, z, block="lever", facing=None):
+        """A lever or button. facing = away from the wall it hangs on; None = on the floor."""
+        self.set(x, y, z, block, face="wall" if facing else "floor", facing=facing or "south", powered="false")
+
+    def hopper(self, x, y, z, to, enabled=True):
+        self.set(x, y, z, "hopper", facing=to, enabled=str(enabled).lower())
+
+    def fill_slots(self, x, y, z, kind, *stacks):
+        """Puts (item, count, name) in the slots of a hopper or dispenser. Count what it is worth in self.extra."""
+        self.contents[x, y, z] = {"id": "minecraft:" + kind, "Items": [
+            {"Slot": Byte(slot), "id": "minecraft:" + item, "count": count, **({"components": {"minecraft:custom_name": name}} if name else {})}
+            for slot, (item, count, name) in enumerate(stacks)]}
+
+    def join_dust(self):
+        """Like the game does, so the preview and the first moment after building are right."""
+        block = lambda x, y, z: self.blocks.get((x, y, z), ("air", ()))
+        for (x, y, z), (name, props) in list(self.blocks.items()):
+            if name != "redstone_wire":
+                continue
+            sides = {}
+            for side, (dx, dz) in STEPS.items():
+                beside, beside_props = block(x + dx, y, z + dz)
+                facing = dict(beside_props).get("facing")
+                joined = beside in SIGNALS or beside == "repeater" and facing in (side, OPPOSITE[side]) or beside == "observer" and facing == side
+                up = (is_solid(beside) or beside == "glass") and not is_solid(block(x, y + 1, z)[0]) and block(x + dx, y + 1, z + dz)[0] == "redstone_wire"
+                down = not is_solid(beside) and block(x + dx, y - 1, z + dz)[0] == "redstone_wire"
+                sides[side] = "up" if up else "side" if joined or down else "none"
+            on = {side for side in sides if sides[side] != "none"}
+            # Joined on one side only: it goes straight on. On no side: a cross
+            for side in STEPS:
+                if not on or on == {OPPOSITE[side]}:
+                    sides[side] = "side"
+            self.set(x, y, z, name, power=dict(props)["power"], **sides)
+
     def roof_x(self, x0, x1, y, z0, z1, stairs, ridge, slab, gable):
         """Pointed roof going up from the left and right (odd width), with the front and back filled in."""
         steps = (x1 - x0) // 2
@@ -144,10 +205,12 @@ class Building:
             self.slab(x, y + steps, mid, slab)
 
     def save(self):
+        self.join_dust()
         palette = sorted(set(self.blocks.values()))
         states = [{"Name": "minecraft:" + b, **({"Properties": dict(p)} if p else {})} for b, p in palette]
         index = {b: i for i, b in enumerate(palette)}
-        blocks = [{"pos": list(pos), "state": index[b]} for pos, b in self.blocks.items()]
+        blocks = [{"pos": list(pos), "state": index[b], **({"nbt": self.contents[pos]} if pos in self.contents else {})}
+                  for pos, b in self.blocks.items()]
         root = {"DataVersion": DATA_VERSION, "size": list(self.size), "palette": states, "blocks": blocks, "entities": []}
         OUT.mkdir(parents=True, exist_ok=True)
         data = b"\x0a" + text("") + payload(root)
@@ -161,6 +224,7 @@ class Building:
         for block, n in count.items():
             for material, amount in worth(block).items():
                 total[material] += Fraction(amount) * n
+        total.update(self.extra)
         total["logs"] += total.pop("planks", 0) / 4
         costs = {m: math.ceil(total[m]) for m in MATERIALS if total[m] > 0}
         width, height, depth = self.size
@@ -169,8 +233,22 @@ class Building:
               f"| {sum(math.ceil(n / 64) for n in costs.values())} inventory slots")
 
 
+OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
+STEPS = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
+# Redstone dust joins these on every side
+SIGNALS = ("redstone_wire", "comparator", "redstone_torch", "redstone_wall_torch", "lever", "stone_button", "redstone_block", "target",
+           "daylight_detector", "stone_pressure_plate")
+
+
+def is_solid(block):
+    """Full blocks that carry a signal (only the ones used next to redstone)."""
+    return block.endswith(("bricks", "planks", "_log", "wool")) or block in (
+        "cobblestone", "stone", "furnace", "dispenser", "redstone_lamp", "waxed_copper_bulb", "target", "sand", "dirt", "mud")
+
+
 MATERIALS = ("logs", "cobblestone", "coal", "glass", "wool", "iron", "copper", "wheat", "seeds", "carrot", "potato", "beetroot_seeds",
-             "books", "obsidian", "sand", "gravel", "red_dye", "white_dye")
+             "books", "redstone", "quartz", "slime", "gold", "glowstone", "string", "blaze_rod", "honeycomb", "soul_sand", "melon_seeds",
+             "sugar_cane", "obsidian", "sand", "gravel", "red_dye", "white_dye")
 WOODS = ("dark_oak", "oak", "spruce", "birch", "mangrove")
 
 
@@ -196,6 +274,24 @@ def worth(block):
         return {"wool": 1}
     if block.endswith("_carpet"):
         return {"wool": f(2, 3)}
+    stick, stone, torch = f(1, 2), {"cobblestone": 1, "coal": f(1, 8)}, {"redstone": 1, "planks": f(1, 2)}
+    redstone = {
+        "redstone_wire": {"redstone": 1}, "redstone_torch": torch, "redstone_wall_torch": torch, "redstone_block": {"redstone": 9},
+        "repeater": {"cobblestone": 3, "coal": f(3, 8), "redstone": 3, "planks": 2 * stick},
+        "comparator": {"cobblestone": 3, "coal": f(3, 8), "redstone": 3, "planks": 3 * stick, "quartz": 1},
+        "lever": {"cobblestone": 1, "planks": stick}, "stone_button": stone, "stone_pressure_plate": {"cobblestone": 2, "coal": f(1, 4)},
+        "piston": {"planks": 3, "cobblestone": 4, "iron": 1, "redstone": 1}, "piston_head": {},
+        "sticky_piston": {"planks": 3, "cobblestone": 4, "iron": 1, "redstone": 1, "slime": 1},
+        "observer": {"cobblestone": 6, "redstone": 2, "quartz": 1}, "hopper": {"iron": 5, "planks": 8},
+        "dispenser": {"cobblestone": 7, "redstone": 1, "string": 3, "planks": 3 * stick},
+        "iron_door": {"iron": 2}, "iron_trapdoor": {"iron": 4}, "target": {"redstone": 4, "wheat": 9},
+        "redstone_lamp": {"redstone": 4, "glowstone": 4}, "daylight_detector": {"glass": 3, "quartz": 3, "planks": f(3, 2)},
+        "waxed_copper_bulb": {"copper": f(27, 4), "blaze_rod": f(1, 4), "redstone": f(1, 4), "honeycomb": 1},
+        "rail": {"iron": f(6, 16), "planks": stick / 16}, "powered_rail": {"gold": 1, "redstone": f(1, 6), "planks": stick / 6},
+        "soul_sand": {"soul_sand": 1}, "bubble_column": {}, "mud": {}, "sugar_cane": {"sugar_cane": 1}, "melon_stem": {"melon_seeds": 1},
+    }
+    if block in redstone:
+        return redstone[block]
     return {
         "air": {}, "water": {}, "grass_block": {}, "dirt": {}, "dirt_path": {}, "farmland": {},
         "cobblestone": {"cobblestone": 1}, "cobblestone_stairs": {"cobblestone": 1}, "cobblestone_wall": {"cobblestone": 1}, "cobblestone_slab": {"cobblestone": f(1, 2)},
@@ -1170,8 +1266,498 @@ def arena():
     b.save()
 
 
+# --- Small redstone parts, to build your own machines with ---
+# The signal goes in at the front (green wool) and comes out at the back (red wool), so parts can follow each other.
+def part(name, width, height, depth, ins, outs):
+    b = Building(name, width, height, depth)
+    b.fill(0, 0, 0, width - 1, 0, depth - 1, "stone_bricks")
+    for x in ins:
+        b.set(x, 0, depth - 1, "lime_wool")
+    for x in outs:
+        b.set(x, 0, 0, "red_wool")
+    return b
+
+
+def not_gate():
+    """On when the lever is off."""
+    b = part("not_gate", 1, 2, 5, [0], [0])
+    b.switch(0, 1, 4)
+    b.dust(0, 1, 3)
+    b.set(0, 1, 2, "stone_bricks")
+    b.red_torch(0, 1, 1, "north")
+    b.dust(0, 1, 0, 15)
+    b.save()
+
+
+def and_gate():
+    """On when both levers are on: the dust on top goes off only when both torches beside it are off."""
+    b = part("and_gate", 3, 3, 5, [0, 2], [1])
+    for x in (0, 2):
+        b.switch(x, 1, 4)
+        b.repeater(x, 1, 3, "north")
+        b.red_torch(x, 2, 2)
+    b.fill(0, 1, 2, 2, 1, 2, "stone_bricks")
+    b.dust(1, 2, 2, 15)
+    b.red_torch(1, 1, 1, "north", lit=False)
+    b.dust(1, 1, 0)
+    b.save()
+
+
+def or_gate():
+    """On when one of the levers is on. The repeaters stop the signal from going back into the other side."""
+    b = part("or_gate", 3, 2, 4, [0, 2], [1])
+    for x in (0, 2):
+        b.switch(x, 1, 3)
+        b.repeater(x, 1, 2, "north")
+    for x in range(3):
+        b.dust(x, 1, 1)
+    b.dust(1, 1, 0)
+    b.save()
+
+
+def timer():
+    """12 repeaters of 0.4 seconds: the signal of the button comes out about 5 seconds later."""
+    b = part("timer", 5, 2, 6, [0], [4])
+    b.switch(0, 1, 5, "stone_button")
+    for z in range(1, 5):
+        b.repeater(0, 1, z, "north", 4)
+        b.repeater(2, 1, z, "south", 4)
+        b.repeater(4, 1, z, "north", 4)
+    for x, z in ((0, 0), (1, 0), (2, 0), (2, 5), (3, 5), (4, 5), (4, 0)):
+        b.dust(x, 1, z)
+    b.save()
+
+
+def blinker():
+    """A torch that switches itself off and on, over and over. The lever stops it."""
+    b = part("blinker", 3, 2, 5, [0], [1])
+    b.set(0, 1, 3, "stone_bricks")
+    b.switch(0, 1, 4, facing="south")
+    b.red_torch(0, 1, 2, "north")
+    for x, z, power in ((0, 1, 15), (0, 0, 14), (1, 0, 13), (2, 0, 12), (2, 3, 0), (1, 3, 0)):
+        b.dust(x, 1, z, power)
+    for z in (1, 2):
+        b.repeater(2, 1, z, "south", 4)
+    b.save()
+
+
+def memory():
+    """Left button: on, right button: off. Two torches that keep each other off."""
+    b = part("memory", 4, 2, 4, [0, 3], [1])
+    for x in (0, 3):
+        b.set(x, 1, 2, "stone_bricks")
+        b.switch(x, 1, 3, "stone_button", "south")
+    b.red_torch(1, 1, 2, "east")
+    b.dust(2, 1, 2, 15)
+    b.red_torch(3, 1, 1, "north", lit=False)
+    for x in range(4):
+        b.dust(x, 1, 0)
+    b.dust(0, 1, 1)
+    b.save()
+
+
+def on_off_button():
+    """Press for on, press again for off: a copper bulb remembers it, the comparator looks at the bulb."""
+    b = part("on_off_button", 1, 2, 4, [0], [0])
+    b.switch(0, 1, 3, "stone_button", "south")
+    b.set(0, 1, 2, "waxed_copper_bulb", lit="false", powered="false")
+    b.comparator(0, 1, 1, "north")
+    b.dust(0, 1, 0)
+    b.save()
+
+
+def signal_lift():
+    """Takes a signal 4 blocks up."""
+    b = part("signal_lift", 1, 6, 4, [0], [0])
+    b.switch(0, 1, 3)
+    b.repeater(0, 1, 2, "north")
+    for y in (1, 3, 5):
+        b.set(0, y, 1, "stone_bricks")
+    b.red_torch(0, 2, 1)
+    b.red_torch(0, 4, 1, lit=False)
+    b.fill(0, 1, 0, 0, 3, 0, "stone_bricks")
+    b.set(0, 4, 0, "red_wool")
+    b.dust(0, 5, 0)
+    b.save()
+
+
+# --- Machines: tidy at the front, open at the back so you can see how they work ---
+def automatic_door():
+    b = Building("automatic_door", 8, 6, 5)
+    b.fill(0, 0, 0, 7, 0, 4, "stone_bricks")
+    b.fill(0, 1, 2, 7, 4, 2, "stone_bricks")
+    for x in (0, 7):
+        b.fill(x, 1, 2, x, 4, 2, "spruce_log", axis="y")
+        b.set(x, 5, 2, "stone_brick_wall")
+    for x in range(1, 7):
+        b.slab(x, 5, 2, "stone_brick_slab")
+    for x, hinge in ((3, "left"), (4, "right")):
+        for dy, half in ((1, "lower"), (2, "upper")):
+            b.set(x, dy, 2, "iron_door", facing="north", half=half, hinge=hinge, open="false", powered="false")
+        for z in (1, 3):
+            b.set(x, 1, z, "stone_pressure_plate", powered="false")
+    for x in (2, 5):
+        b.torch(x, 3, 3, "south")
+        b.torch(x, 3, 1, "north")
+    b.save()
+
+
+def piston_door():
+    """Two torches keep the pistons pushed out (shut): each powers the piston beside it and the block above itself, which powers
+    the upper piston. A lever puts both torches out, and the wall opens."""
+    b = Building("piston_door", 10, 6, 6)
+    b.fill(0, 0, 0, 9, 0, 5, "stone_bricks")
+    b.fill(0, 1, 4, 9, 4, 4, "stone_bricks")
+    for x in range(0, 10, 2):
+        b.set(x, 5, 4, "stone_bricks")
+        b.slab(x + 1, 5, 4, "stone_brick_slab")
+    b.fill(4, 1, 4, 5, 2, 4, "air")
+    b.fill(1, 3, 3, 8, 3, 3, "stone_bricks")
+    b.fill(4, 1, 3, 5, 2, 3, "stone_bricks")
+    for side, x, head, facing in ((1, 2, 3, "east"), (8, 7, 6, "west")):
+        for y in (1, 2):
+            b.set(x, y, 3, "sticky_piston", facing=facing, extended="true")
+            b.set(head, y, 3, "piston_head", facing=facing, type="sticky", short="false")
+        b.red_torch(side, 1, 3, "south")
+        b.set(side, 2, 3, "stone_bricks")
+        b.set(side, 1, 2, "stone_bricks")
+        b.repeater(side, 1, 1, "south")
+    for x in range(9):
+        b.dust(x, 1, 0)
+    b.dust(0, 1, 1)
+    # One lever outside, its signal goes through the wall; one inside. Repeaters, so the torch beside them can't get in
+    b.switch(0, 1, 5, facing="south")
+    b.repeater(0, 1, 3, "north")
+    b.repeater(0, 1, 2, "north")
+    b.switch(9, 1, 0)
+    for x in (3, 6):
+        b.torch(x, 3, 5, "south")
+    b.save()
+
+
+def drawbridge():
+    """A bridge of iron trapdoors over a moat. They hang on the beams beside them, which have redstone on top."""
+    b = Building("drawbridge", 8, 6, 8, floor=3, empty=True)
+    b.fill(0, 4, 0, 7, 5, 7, "air")
+    b.fill(0, 3, 0, 7, 3, 7, "stone_bricks")
+    b.fill(0, 0, 1, 7, 2, 6, "stone_bricks")
+    b.fill(1, 1, 2, 6, 2, 5, "water", level="0")
+    b.fill(1, 3, 2, 6, 3, 5, "air")
+    for x in (2, 5):
+        b.fill(x, 3, 2, x, 3, 5, "stone_bricks")
+        b.fill(x, 4, 6, x, 5, 6, "stone_brick_wall")
+    for z in range(2, 6):
+        for x, facing in ((3, "east"), (4, "west")):
+            b.set(x, 3, z, "iron_trapdoor", facing=facing, half="top", open="false", powered="false", waterlogged="false")
+        b.dust(2, 4, z)
+        b.dust(5, 4, z)
+    for x in range(2, 6):
+        b.dust(x, 4, 1)
+    b.switch(1, 4, 1)
+    # To climb out of the moat
+    for y in (1, 2, 3):
+        b.set(1, y, 5, "ladder", facing="east", waterlogged=str(y < 3).lower())
+    b.save()
+
+
+def code_door():
+    """4 levers: 1 and 3 must be up, 2 and 4 down. Behind each lever that must be up is a torch, behind the others a repeater:
+    whatever is wrong puts power on the dust, and that keeps the door shut."""
+    b = Building("code_door", 10, 5, 5)
+    b.fill(0, 0, 0, 9, 0, 4, "stone_bricks")
+    b.fill(0, 1, 3, 9, 3, 3, "stone_bricks")
+    for x in range(10):
+        b.slab(x, 4, 3, "stone_brick_slab")
+    for x in (0, 9):
+        b.set(x, 4, 3, "stone_bricks")
+    for dy, half in ((1, "lower"), (2, "upper")):
+        b.set(8, dy, 3, "iron_door", facing="north", half=half, hinge="right", open="false", powered="false")
+    b.fill(1, 1, 1, 7, 1, 2, "stone_bricks")
+    for x in range(1, 5):
+        b.switch(x, 2, 4, facing="south")
+        if x % 2:
+            b.red_torch(x, 2, 2, "north")
+        else:
+            b.repeater(x, 2, 2, "north")
+        b.dust(x, 2, 1, 15 if x % 2 else 14)
+    b.dust(5, 2, 1, 13)
+    b.set(6, 2, 1, "stone_bricks")
+    b.red_torch(7, 2, 1, "east", lit=False)
+    b.dust(7, 2, 2)
+    # To get out again
+    b.switch(9, 2, 2, "stone_button", "north")
+    b.torch(6, 3, 4, "south")
+    b.save()
+
+
+def cane_farm():
+    """An observer sees the sugar cane grow 3 high, and then all pistons push it into the water."""
+    b = Building("cane_farm", 10, 7, 5)
+    b.fill(0, 0, 0, 9, 1, 4, "stone_bricks")
+    b.fill(0, 2, 0, 9, 3, 1, "stone_bricks")
+    b.fill(1, 2, 4, 8, 2, 4, "stone_bricks")
+    b.fill(8, 2, 2, 8, 2, 2, "stone_bricks")
+    b.fill(1, 4, 0, 8, 4, 0, "stone_bricks")
+    b.fill(8, 4, 1, 8, 5, 1, "stone_bricks")
+    b.fill(1, 3, 4, 8, 5, 4, "glass")
+    b.fill(8, 3, 2, 8, 5, 2, "glass")
+    for x in range(1, 8):
+        b.set(x, 2, 2, "sand")
+        b.set(x, 3, 2, "sugar_cane", age="0")
+        b.set(x, 4, 1, "piston", facing="south", extended="false")
+        b.set(x, 5, 1, "observer", facing="south", powered="false")
+        b.dust(x, 5, 0)
+    for x in range(1, 9):
+        b.set(x, 2, 3, "water", level=str(x - 1))
+    b.hopper(8, 1, 3, "south")
+    b.chest(8, 1, 4, "south")
+    b.set(8, 2, 4, "glass")
+    for x in (0, 9):
+        b.fill(x, 2, 0, x, 5, 4, "stone_bricks")
+        b.fill(x, 1, 4, x, 5, 4, "spruce_log", axis="y")
+        b.fill(x, 1, 0, x, 5, 0, "spruce_log", axis="y")
+        b.set(x, 6, 4, "torch")
+    for x in range(1, 9):
+        b.slab(x, 6, 4, "stone_brick_slab")
+    b.save()
+
+
+def melon_farm():
+    """A melon grows behind each stem. The observer above the stem sees the stem turn to it, and the pistons break the melon.
+    (An observer that looks at the melon's place sees the piston too, and never stops.) Hoppers can take things through mud
+    and farmland, because those are not quite a full block high."""
+    b = Building("melon_farm", 7, 7, 4)
+    b.fill(0, 0, 0, 6, 2, 3, "stone_bricks")
+    b.fill(0, 3, 0, 6, 4, 0, "stone_bricks")
+    b.set(3, 3, 1, "stone_bricks")
+    b.set(3, 4, 2, "stone_bricks")
+    b.fill(1, 3, 3, 5, 4, 3, "glass")
+    b.fill(1, 4, 1, 5, 4, 1, "glass")
+    for x, to in ((1, "east"), (2, "east"), (3, "south"), (4, "west"), (5, "west")):
+        b.hopper(x, 1, 2, to)
+    b.chest(3, 1, 3, "south")
+    b.set(3, 2, 3, "glass")
+    b.set(3, 2, 2, "water", level="0")
+    for x in (1, 2, 4, 5):
+        b.hopper(x, 1, 1, "south")
+        b.set(x, 2, 1, "mud")
+        b.set(x, 2, 2, "farmland", moisture="7")
+        b.set(x, 3, 2, "melon_stem", age="0")
+        b.set(x, 3, 0, "piston", facing="south", extended="false")
+        b.set(x, 4, 2, "observer", facing="down", powered="false")
+    for x in range(1, 6):
+        b.dust(x, 5, 0)
+        b.dust(x, 5, 1)
+        b.dust(x, 5, 2)
+        b.slab(x, 5, 3, "stone_brick_slab")
+    for x in (0, 6):
+        b.fill(x, 3, 0, x, 4, 3, "stone_bricks")
+        for z in (0, 3):
+            b.fill(x, 1, z, x, 5, z, "spruce_log", axis="y")
+        b.set(x, 6, 3, "torch")
+    b.save()
+
+
+def egg_farm():
+    """Chickens walk on hoppers. Bring them yourself, with seeds."""
+    b = Building("egg_farm", 4, 5, 4)
+    b.fill(0, 0, 0, 3, 1, 3, "stone_bricks")
+    b.ring(0, 2, 0, 3, 3, 3, "glass")
+    b.corners(0, 1, 0, 3, 3, 3, "oak_log", axis="y")
+    b.hopper(1, 1, 1, "south")
+    b.hopper(2, 1, 1, "west")
+    b.hopper(1, 1, 2, "south")
+    b.hopper(2, 1, 2, "west")
+    b.chest(1, 1, 3, "south")
+    b.set(2, 2, 3, "oak_fence_gate", facing="south", in_wall="false", open="false", powered="false")
+    for x in range(4):
+        for z in range(4):
+            b.slab(x, 4, z, "oak_slab")
+    b.save()
+
+
+def wheat_farm():
+    """The button makes the dispensers pour out water, which takes the wheat to the chest. Press again to stop the water."""
+    b = Building("wheat_farm", 7, 6, 10)
+    b.fill(0, 0, 0, 6, 0, 9, "stone_bricks")
+    b.fill(0, 1, 0, 6, 1, 8, "stone_bricks")
+    b.ring(0, 2, 0, 6, 3, 8, "stone_bricks")
+    b.fill(1, 3, 8, 5, 3, 8, "glass")
+    for x, to in ((1, "east"), (2, "east"), (3, "south"), (4, "west"), (5, "west")):
+        b.hopper(x, 1, 7, to)
+    b.chest(3, 1, 8, "south")
+    b.set(3, 2, 8, "glass")
+    for x in range(1, 6):
+        for z in range(1, 7):
+            if (x, z) == (3, 4):
+                # Keeps the ground wet. A slab on top, or the water that washes the wheat away would only run to this hole
+                b.set(x, 2, z, "stone_brick_slab", type="top", waterlogged="true")
+            else:
+                b.set(x, 2, z, "farmland", moisture="7")
+                b.set(x, 3, z, "wheat", age="0")
+    # Not closer together: water between two sources becomes a source itself, and never stops
+    for x in (2, 5):
+        b.set(x, 3, 0, "dispenser", facing="south", triggered="false")
+        b.fill_slots(x, 3, 0, "dispenser", ("water_bucket", 1, None))
+        b.extra["iron"] += 3
+    b.switch(6, 3, 9, "stone_button", "south")
+    for z in range(1, 9):
+        b.dust(6, 4, z)
+    # Not right on the dispensers: blocks with something in them are placed last, and dust without a block below pops off
+    # Glass between them: a powered block diagonally above a dispenser also counts, and then it can miss that the button is off
+    for x in range(1, 7):
+        b.set(x, 4, 0, "stone_bricks" if x in (2, 5) else "glass")
+        if x > 1:
+            b.dust(x, 5, 0)
+    for z in (0, 8):
+        b.set(0, 4, z, "stone_brick_wall")
+        b.set(0, 5, z, "torch")
+    b.save()
+
+
+def super_smelter():
+    """Chests on top for what you want to smelt, chests at the back for coal. Everything comes out in the chest at the front."""
+    b = Building("super_smelter", 7, 6, 3)
+    b.fill(0, 0, 0, 6, 0, 2, "stone_bricks")
+    b.fill(0, 1, 0, 6, 1, 0, "stone_bricks")
+    for x in range(1, 5):
+        b.hopper(x, 1, 1, "east")
+        b.set(x, 2, 1, "furnace", facing="south", lit="false")
+        b.hopper(x, 3, 1, "down")
+        b.hopper(x, 2, 0, "south")
+    b.chest(5, 1, 1, "south")
+    b.set(5, 2, 1, "glass")
+    b.fill(5, 3, 1, 5, 4, 1, "stone_bricks")
+    b.fill(5, 2, 0, 5, 3, 0, "stone_bricks")
+    for x in (1, 3):
+        b.double_chest(x, 4, 1, "south")
+        b.double_chest(x + 1, 3, 0, "north")
+    for x in (0, 6):
+        b.fill(x, 1, 0, x, 4, 1, "stone_bricks")
+        b.fill(x, 1, 1, x, 4, 1, "spruce_log", axis="y")
+        b.set(x, 5, 1, "torch")
+    b.save()
+
+
+def item_sorter():
+    """Items go along the top hoppers. A hopper below only takes what it already has in it. One too many and the comparator's
+    signal gets long enough to open the hopper under it, which puts that one in the chest."""
+    b = Building("item_sorter", 9, 6, 5)
+    b.fill(0, 0, 0, 8, 0, 4, "stone_bricks")
+    b.fill(0, 1, 3, 8, 4, 4, "stone_bricks")
+    junk = ("stick", 1, "Keep me here")
+    for x, item, material in ((1, "cobblestone", "cobblestone"), (3, "coal", "coal"), (5, "iron_ingot", "iron")):
+        b.chest(x, 2, 4, "south")
+        b.set(x, 3, 4, "glass")
+        b.red_torch(x, 1, 3, "south")
+        b.hopper(x, 2, 3, "south", enabled=False)
+        b.hopper(x, 3, 3, "north")
+        b.fill_slots(x, 3, 3, "hopper", (item, 18, None), junk, junk, junk, junk)
+        b.extra[material] += 18
+        b.extra["planks"] += 2
+        b.set(x, 1, 2, "stone_bricks")
+        b.set(x, 2, 2, "stone_bricks")
+        b.comparator(x, 3, 2, "north")
+        b.repeater(x, 1, 1, "south")
+        b.set(x, 2, 1, "stone_bricks")
+        b.dust(x, 3, 1)
+        b.set(x, 1, 0, "stone_bricks")
+        b.dust(x, 2, 0)
+    for x in range(1, 7):
+        b.hopper(x, 4, 3, "east")
+    b.chest(1, 5, 3, "south")
+    b.chest(7, 4, 3, "south")
+    b.set(7, 4, 4, "air")
+    for x in (0, 8):
+        b.fill(x, 1, 4, x, 4, 4, "spruce_log", axis="y")
+        b.set(x, 5, 4, "torch")
+    b.save()
+
+
+def water_elevator():
+    """Soul sand makes bubbles that lift you. The other shaft is for going down: jump into the water. Open gates hold water back."""
+    b = Building("water_elevator", 5, 16, 4)
+    b.fill(0, 0, 0, 4, 0, 3, "stone_bricks")
+    b.fill(0, 1, 0, 4, 13, 2, "stone_bricks")
+    b.corners(0, 1, 0, 4, 13, 2, "spruce_log", axis="y")
+    b.set(1, 0, 1, "soul_sand")
+    b.fill(1, 1, 1, 1, 13, 1, "bubble_column", drag="false")
+    b.fill(3, 1, 1, 3, 13, 1, "air")
+    b.set(3, 1, 1, "water", level="0")
+    for x in (1, 3):
+        b.fill(x, 3, 2, x, 12, 2, "glass")
+        b.fill(x, 1, 2, x, 2, 2, "spruce_fence_gate", facing="south", in_wall="false", open="true", powered="false")
+    b.ring(0, 14, 0, 4, 14, 2, "spruce_fence")
+    b.set(2, 14, 2, "spruce_fence_gate", facing="south", in_wall="false", open="false", powered="false")
+    for x in (0, 4):
+        for z in (0, 2):
+            b.set(x, 15, z, "torch")
+    b.torch(2, 3, 3, "south")
+    b.save()
+
+
+def night_light():
+    b = Building("night_light", 3, 5, 3)
+    b.fill(0, 0, 0, 2, 0, 2, "stone_bricks")
+    b.fill(1, 1, 1, 1, 3, 1, "spruce_log", axis="y")
+    b.set(1, 4, 1, "daylight_detector", inverted="true", power="0")
+    for x, z in ((0, 1), (2, 1), (1, 0), (1, 2)):
+        b.set(x, 4, z, "redstone_lamp", lit="false")
+    b.save()
+
+
+def target_range():
+    """The lamp above a target lights up when you hit it."""
+    b = Building("target_range", 7, 6, 11)
+    b.fill(0, 0, 0, 6, 0, 10, "stone_bricks")
+    b.fill(1, 0, 1, 5, 0, 7, "sand")
+    b.fill(0, 1, 0, 6, 4, 0, "spruce_planks")
+    for x, y in ((1, 2), (3, 3), (5, 1)):
+        b.set(x, y, 0, "target", power="0")
+        b.set(x, y + 1, 0, "redstone_lamp", lit="false")
+    for x in (0, 6):
+        b.fill(x, 1, 0, x, 4, 0, "spruce_log", axis="y")
+        b.set(x, 5, 0, "torch")
+        b.fill(x, 1, 1, x, 1, 8, "spruce_fence")
+        b.set(x, 2, 8, "torch")
+    for x in range(1, 6):
+        b.slab(x, 5, 0, "spruce_slab")
+        b.set(x, 1, 8, "spruce_fence")
+    b.save()
+
+
+def minecart_station():
+    """Bring your own minecart. It stops at the end; the button sends it off again."""
+    b = Building("minecart_station", 5, 6, 9)
+    b.fill(0, 0, 0, 4, 0, 8, "stone_bricks")
+    b.set(2, 1, 0, "stone_bricks")
+    for z in range(1, 9):
+        fast = z in (1, 4, 7)
+        b.set(2, 1, z, "powered_rail" if fast else "rail", shape="north_south", waterlogged="false",
+              **({"powered": str(z > 1).lower()} if fast else {}))
+        if fast and z > 1:
+            b.set(2, 0, z, "redstone_block")
+    b.fill(3, 1, 0, 4, 1, 5, "stone_bricks")
+    for x in (3, 4):
+        b.stairs(x, 1, 6, "stone_brick_stairs", "north")
+    b.switch(3, 2, 1, "stone_button")
+    for z in (0, 5):
+        b.fill(4, 2, z, 4, 4, z, "spruce_log", axis="y")
+        b.fill(0, 1, z, 0, 4, z, "spruce_log", axis="y")
+    for x in range(5):
+        for z in range(6):
+            b.slab(x, 5, z, "spruce_slab")
+    b.torch(4, 3, 1, "south")
+    b.torch(4, 3, 4, "north")
+    b.save()
+
+
+
 for make in (starter_hut, big_house, farm_house, castle, restaurant, well, storage_room, mine_entrance, animal_barn, greenhouse,
              library, smithy, nether_portal, stone_wall, stone_wall_corner, stone_wall_gate, wooden_wall, wooden_wall_corner,
              wooden_wall_gate, road, road_corner_right, road_corner_left, road_crossing, bridge, treehouse, pirate_ship,
-             lighthouse, windmill, watchtower, arena):
+             lighthouse, windmill, watchtower, arena,
+             not_gate, and_gate, or_gate, timer, blinker, memory, on_off_button, signal_lift,
+             automatic_door, piston_door, drawbridge, code_door, cane_farm, melon_farm, egg_farm, wheat_farm, super_smelter, item_sorter,
+             water_elevator, night_light, target_range, minecart_station):
     make()

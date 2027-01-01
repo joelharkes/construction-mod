@@ -16,7 +16,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -93,28 +98,41 @@ final class GhostModel {
 		return state;
 	}
 
-	private void add(BlockPos pos, BlockState state, Predicate<Direction> hidden) {
+	/** Chests and water are not drawn from a block model: show something like them. */
+	private static BlockState standIn(BlockState state) {
+		if (state.getBlock() instanceof ChestBlock) {
+			return Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, state.getValue(ChestBlock.FACING));
+		}
+		if (state.getBlock() instanceof LiquidBlock || state.is(Blocks.BUBBLE_COLUMN)) {
+			return Blocks.STAINED_GLASS.pick(DyeColor.BLUE).defaultBlockState();
+		}
+		return state;
+	}
+
+	private void add(BlockPos pos, BlockState original, Predicate<Direction> hidden) {
+		BlockState state = standIn(original);
+		int tint = state.is(Blocks.REDSTONE_WIRE) ? RedstoneWireBlock.getColorForPower(state.getValue(BlockStateProperties.POWER)) : GRASS;
 		BlockStateModelSet models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
 		List<BlockStateModelPart> parts = new ArrayList<>();
 		models.get(state).collectParts(RandomSource.create(state.getSeed(pos)), parts);
 		for (BlockStateModelPart part : parts) {
-			part.getQuads(null).forEach(quad -> add(pos, quad));
+			part.getQuads(null).forEach(quad -> add(pos, quad, tint));
 			for (Direction direction : Direction.values()) {
 				if (!hidden.test(direction)) {
-					part.getQuads(direction).forEach(quad -> add(pos, quad));
+					part.getQuads(direction).forEach(quad -> add(pos, quad, tint));
 				}
 			}
 		}
 	}
 
-	private void add(BlockPos pos, BakedQuad quad) {
+	private void add(BlockPos pos, BakedQuad quad, int tint) {
 		float shade = switch (quad.direction()) {
 			case UP -> 1.0f;
 			case DOWN -> 0.5f;
 			case NORTH, SOUTH -> 0.8f;
 			case EAST, WEST -> 0.6f;
 		};
-		int color = quad.materialInfo().isTinted() ? GRASS : 0xFFFFFF;
+		int color = quad.materialInfo().isTinted() ? tint : 0xFFFFFF;
 		faces.add(new Face(pos.getX(), pos.getY(), pos.getZ(), quad,
 				shade * (color >> 16 & 255), shade * (color >> 8 & 255), shade * (color & 255)));
 	}

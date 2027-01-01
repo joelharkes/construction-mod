@@ -213,6 +213,160 @@
 					"type": "minecraft:model",
 					"model": "construction_mod:item/blueprint_road_corner_left"
 				}
+			},
+			{
+				"when": "construction_mod:automatic_door",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_automatic_door"
+				}
+			},
+			{
+				"when": "construction_mod:piston_door",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_piston_door"
+				}
+			},
+			{
+				"when": "construction_mod:drawbridge",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_drawbridge"
+				}
+			},
+			{
+				"when": "construction_mod:code_door",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_code_door"
+				}
+			},
+			{
+				"when": "construction_mod:cane_farm",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_cane_farm"
+				}
+			},
+			{
+				"when": "construction_mod:melon_farm",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_melon_farm"
+				}
+			},
+			{
+				"when": "construction_mod:egg_farm",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_egg_farm"
+				}
+			},
+			{
+				"when": "construction_mod:wheat_farm",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_wheat_farm"
+				}
+			},
+			{
+				"when": "construction_mod:super_smelter",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_super_smelter"
+				}
+			},
+			{
+				"when": "construction_mod:item_sorter",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_item_sorter"
+				}
+			},
+			{
+				"when": "construction_mod:water_elevator",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_water_elevator"
+				}
+			},
+			{
+				"when": "construction_mod:night_light",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_night_light"
+				}
+			},
+			{
+				"when": "construction_mod:target_range",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_target_range"
+				}
+			},
+			{
+				"when": "construction_mod:minecart_station",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_minecart_station"
+				}
+			},
+			{
+				"when": "construction_mod:timer",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_timer"
+				}
+			},
+			{
+				"when": "construction_mod:blinker",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_blinker"
+				}
+			},
+			{
+				"when": "construction_mod:on_off_button",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_on_off_button"
+				}
+			},
+			{
+				"when": "construction_mod:memory",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_memory"
+				}
+			},
+			{
+				"when": "construction_mod:not_gate",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_not_gate"
+				}
+			},
+			{
+				"when": "construction_mod:and_gate",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_and_gate"
+				}
+			},
+			{
+				"when": "construction_mod:or_gate",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_or_gate"
+				}
+			},
+			{
+				"when": "construction_mod:signal_lift",
+				"model": {
+					"type": "minecraft:model",
+					"model": "construction_mod:item/blueprint_signal_lift"
+				}
 			}
 		],
 		"fallback": {

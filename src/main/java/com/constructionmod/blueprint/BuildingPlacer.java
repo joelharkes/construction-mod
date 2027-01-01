@@ -22,6 +22,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
@@ -90,13 +91,18 @@ public final class BuildingPlacer {
 		for (BlockPos pos : placement.foundation()) {
 			level.setBlock(pos, foundationBlock(building, box, pos), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
 		}
-		StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(placement.rotation()).setIgnoreEntities(true)
-				.setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
-		if (!template.placeInWorld(level, placement.origin(), placement.origin(), settings, level.getRandom(), PLACE_FLAGS)) {
+		if (!build(level, template, placement.origin(), placement.rotation())) {
 			return Component.translatable("message.construction_mod.unknown_building");
 		}
 		level.playSound(null, ground, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.6f, 1.2f);
 		return null;
+	}
+
+	/** Puts the blocks in the world, without checking anything (also used by the redstone test). */
+	public static boolean build(ServerLevel level, StructureTemplate template, BlockPos origin, Rotation rotation) {
+		StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation).setIgnoreEntities(true)
+				.setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
+		return template.placeInWorld(level, origin, origin, settings, level.getRandom(), PLACE_FLAGS);
 	}
 
 	/** Cobblestone on the outside, dirt inside. */

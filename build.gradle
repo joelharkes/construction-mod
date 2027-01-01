@@ -30,7 +30,7 @@ fabricApi {
 	configureTests {
 		createSourceSet = true
 		modId = "construction_mod_gametest"
-		enableGameTests = false
+		enableGameTests = true
 		enableClientGameTests = true
 		eula = true
 	}
@@ -78,6 +78,14 @@ tasks.register('syncVscodeResources') {
 // The screenshot test may also poke client classes (screens, renderers)
 sourceSets.named('gametest') {
 	compileClasspath += sourceSets.client.output
+}
+
+// The redstone test (./gradlew runGameTest) builds in an empty place: start with a new world every time
+tasks.named('runGameTest') {
+	def world = layout.buildDirectory.dir('run/gameTest/world').get().asFile
+	doFirst {
+		world.deleteDir()
+	}
 }
 
 // Release notes for the current version: its section of CHANGELOG.md ("## 0.4.0 ..." up to the next "## ")
