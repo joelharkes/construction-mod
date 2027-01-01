@@ -155,12 +155,15 @@ place a corner standing outside.
 - Make your own blueprint from something you built.
 - Different sizes or wood types of the same building, or wood that matches the biome.
 - Rare blueprints as loot or from villagers.
+- Tree farm: a button feeds bone meal to birch saplings and pistons push the trunks into a stack; you chop it yourself (no normal block
+  can chop a log, except TNT). Or a bamboo farm: fully automatic, but gives no logs.
 - More redstone: traps and a TNT cannon (left out for now), XOR gate, counter, hidden staircase.
 
 ## Decisions
 
 | Date | Decision |
 |------|----------|
+| 2027-01-01 | Released 0.3.0. No tree farm for now, see Ideas. |
 | 2027-01-01 | Drafting Table as a picture book (design B of three): groups, a list of names, and one big 3D picture. Your inventory is not shown, only what you have of each material. |
 | 2027-01-01 | 22 redstone blueprints. Whole machines get walls with a tidy front and an open back; small parts get no walls. TNT cannon and traps: not for now. |
 | 2027-01-01 | A Drawbridge of iron trapdoors instead of a castle gate that goes up: pistons can lift a gate only one block. |

@@ -11,7 +11,7 @@ a blueprint; in creative you take them from the creative menu.
 
 - Design, open questions, ideas, decisions log and playtest checklist: [DESIGN.md](DESIGN.md). Read it before building a
   feature. Agree on open questions with the user first.
-- Status: 0.2.0 is released (30 blueprints). After it, not released: 22 redstone blueprints (52 in total) and the new Drafting Table screen. Not playtested by the user yet.
+- Status: 0.3.0: 52 blueprints, 22 of them redstone, and the Drafting Table with groups and 3D pictures. Not playtested by the user yet.
 - Public repo: https://github.com/joelharkes/construction-mod. Everything committed is public: never write names, ages or family details
   (say "the designer"). Private notes go in `CLAUDE.local.md` (git-ignored). Commit per feature/change.
 - Must keep working next to our other mods, in any combination and without needing them: see
