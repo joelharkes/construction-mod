@@ -39,9 +39,16 @@ hills are fine: the building digs in, or gets a foundation.
   wall: the next piece slides against it.
 - **Roads:** road, corners, crossing and bridge. Point at the end of a road and the next piece joins it.
 
+- **Redstone Machines:** Automatic Door, Piston Door, Drawbridge, Secret Code Door, farms for sugar cane, melons, eggs and wheat,
+  Super Smelter, Item Sorter, Water Elevator, Night Light, Target Range, Minecart Station. Tidy in front, open at the back so you
+  can see how they work.
+- **Redstone Parts:** Timer, Blinker, On/Off Button, Memory, NOT, AND and OR gates, Signal Lift. Build your own machines with them:
+  the signal goes in on the green wool and comes out on the red wool.
+
 ![Castle yard](docs/screenshots/castle_yard.jpg)
 ![Pirate Ship](docs/screenshots/pirate_ship.jpg)
 ![Storage Room](docs/screenshots/storage_room.jpg)
+![Item Sorter, from the back](docs/screenshots/item_sorter.jpg)
 ![Arena](docs/screenshots/arena.jpg)
 ![Lighthouse](docs/screenshots/lighthouse.jpg)
 

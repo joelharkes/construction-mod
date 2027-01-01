@@ -67,7 +67,8 @@ public class LookTest implements FabricClientGameTest {
 			part("directions", this::buildInEveryDirection);
 			part("refusals", this::refusals);
 			part("hills", this::hills);
-			part("buildings", this::everyBuilding);
+			part("buildings", () -> everyBuilding(false));
+			part("redstone", () -> everyBuilding(true));
 			part("walls", this::walls);
 			part("roads", this::roads);
 			part("mine", this::mineOres);
@@ -251,11 +252,14 @@ public class LookTest implements FabricClientGameTest {
 		refused(120, 300, "steep hill");
 	}
 
-	/** Builds every building once and compares all blocks with its file, so nothing popped off. */
-	private void everyBuilding() {
+	/** Builds every building (or every redstone blueprint) once and compares all blocks with its file, so nothing popped off. */
+	private void everyBuilding(boolean redstone) {
 		run("gamemode creative @p");
 		int x = 0;
 		for (Building building : Buildings.ALL) {
+			if (redstone != (building.category() == Building.Category.MACHINES || building.category() == Building.Category.PARTS)) {
+				continue;
+			}
 			load(x, 400);
 			int y = prepareGround(building, x);
 			hold(building);
@@ -265,6 +269,10 @@ public class LookTest implements FabricClientGameTest {
 			String wrong = onServer(player -> compare((ServerLevel) player.level(), building, origin));
 			check(wrong.isEmpty(), building.id() + ": " + wrong);
 			view(front, Direction.NORTH, Math.max(building.width(), building.height() - building.floor()), building.id().getPath());
+			if (redstone) {
+				// The open back, with the mechanism
+				look(building.id().getPath() + "_back", front.offset(-building.width() / 2 - 2, building.height() - building.floor() + 1, -building.depth() - 2), -40, 35);
+			}
 			switch (building.id().getPath()) {
 				case "big_house" -> {
 					look("big_house_down", front.offset(3, 1, -2), 135, 15);
@@ -313,11 +321,26 @@ public class LookTest implements FabricClientGameTest {
 				case "windmill" -> look("windmill_inside", front.offset(0, 1, -2), 180, 10);
 				case "watchtower" -> look("watchtower_top", front.offset(0, 9, -1), 160, 20);
 				case "arena" -> look("arena_above", front.offset(0, 6, 3), 180, 30);
+				case "night_light" -> nightLight(origin);
+				case "piston_door" -> look("piston_door_front", front.offset(0, 1, 3), 180, 5);
+				case "wheat_farm" -> look("wheat_farm_above", front.offset(0, 8, 3), 180, 45);
 				case "bridge" -> look("bridge_side", front.offset(-9, 2, 1), -120, 15);
 				default -> { }
 			}
 			x += 60;
 		}
+	}
+
+	/** Its lamps are off by day and on at night. */
+	private void nightLight(BlockPos origin) {
+		check(!state(origin.offset(1, 4, 0)).getValue(BlockStateProperties.LIT), "the night light is off by day");
+		run("time set midnight");
+		context.waitTicks(40);
+		for (int[] at : new int[][] {{0, 1}, {2, 1}, {1, 0}, {1, 2}}) {
+			check(state(origin.offset(at[0], 4, at[1])).getValue(BlockStateProperties.LIT), "the night light is on at night");
+		}
+		look("night_light_on", origin.offset(-3, 1, 6), -140, 0);
+		run("time set noon");
 	}
 
 	/** The flat world is only 3 blocks deep: makes it higher for buildings with a part underground, and adds water. */
@@ -547,6 +570,8 @@ public class LookTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		context.getInput().pressKey(options -> options.keyUse);
 		context.waitTicks(10);
+		// The pop-ups for new recipes cover the picture
+		context.runOnClient(mc -> mc.gui.toastManager().clear());
 		context.takeScreenshot(TestScreenshotOptions.of("table_too_poor"));
 		pressMake();
 		check(count(ModContent.BLUEPRINT) == 0 && count(Items.COBBLESTONE) == 24, "can't buy without enough logs");
@@ -568,13 +593,54 @@ public class LookTest implements FabricClientGameTest {
 		pressMake();
 		check(count(ModContent.BLUEPRINT) == 2, "free in creative");
 		context.takeScreenshot(TestScreenshotOptions.of("table_creative"));
+		mouseInTable();
 		// The most kinds of materials, and the biggest number
-		for (Building building : List.of(Buildings.FARM_HOUSE, Buildings.CASTLE, Buildings.LIGHTHOUSE, Buildings.ROAD_CORNER_LEFT)) {
-			context.runOnClient(mc -> ((DraftingTableScreen) mc.gui.screen()).select(Buildings.ALL.indexOf(building)));
+		for (Building building : List.of(Buildings.FARM_HOUSE, Buildings.CASTLE, Buildings.LIGHTHOUSE, Buildings.ROAD_CORNER_LEFT,
+				Buildings.PISTON_DOOR, Buildings.CANE_FARM, Buildings.MINECART_STATION, Buildings.AND_GATE)) {
+			context.runOnClient(mc -> ((DraftingTableScreen) mc.gui.screen()).select(building));
 			context.waitTicks(2);
+			context.runOnClient(mc -> mc.gui.toastManager().clear());
 			context.takeScreenshot(TestScreenshotOptions.of("table_" + building.id().getPath()));
 		}
 		context.setScreen(() -> null);
+	}
+
+	/** Picks a group, scrolls, picks a building, and drags the picture to see the back. Places inside the panel (312 x 234). */
+	private void mouseInTable() {
+		mouseTo(7 + 5 * 20 + 9, 17);
+		context.getInput().pressMouse(0);
+		context.waitTicks(2);
+		check(picked() == Buildings.AUTOMATIC_DOOR, "clicking a group shows its first building: " + picked().id());
+		mouseTo(60, 41 + 2 + 9 * 18 + 9);
+		context.getInput().scroll(-1);
+		context.waitTicks(2);
+		context.getInput().pressMouse(0);
+		context.waitTicks(2);
+		check(picked() == Buildings.in(Building.Category.MACHINES).get(10), "scrolling one row down and clicking the last row: " + picked().id());
+		mouseTo(160, 50);
+		context.getInput().holdMouse(0);
+		context.waitTicks(1);
+		mouseTo(235, 50);
+		context.waitTicks(2);
+		context.getInput().releaseMouse(0);
+		context.runOnClient(mc -> mc.gui.toastManager().clear());
+		context.waitTicks(2);
+		context.takeScreenshot(TestScreenshotOptions.of("table_turned"));
+		// Away from everything, so no tooltip is in the way
+		mouseTo(-20, 100);
+	}
+
+	private Building picked() {
+		return context.computeOnClient(mc -> ((DraftingTableScreen) mc.gui.screen()).selected());
+	}
+
+	private void mouseTo(int x, int y) {
+		double[] at = context.computeOnClient(mc -> {
+			double scale = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+			return new double[] {(x + (mc.getWindow().getGuiScaledWidth() - 312) / 2) * scale, (y + (mc.getWindow().getGuiScaledHeight() - 234) / 2) * scale};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.waitTicks(1);
 	}
 
 	/** Sends the button packet even when the button is greyed out, like a cheating client could. */

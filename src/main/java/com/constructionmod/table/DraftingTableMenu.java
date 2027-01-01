@@ -15,14 +15,10 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Only shows your inventory. The screen's Make button sends a button id (vanilla's container button packet): the place
+ * Has your inventory only so the client knows what you can pay; the screen doesn't show it. The screen's Make button sends a button id (vanilla's container button packet): the place
  * of the building in {@link Buildings#ALL}. The server checks the price and gives the blueprint.
  */
 public class DraftingTableMenu extends AbstractContainerMenu {
-	/** Inventory position inside the screen; the screen draws around it. */
-	public static final int INVENTORY_X = 58;
-	public static final int INVENTORY_Y = 138;
-
 	private final ContainerLevelAccess access;
 
 	public DraftingTableMenu(int containerId, Inventory inventory) {
@@ -32,7 +28,7 @@ public class DraftingTableMenu extends AbstractContainerMenu {
 	public DraftingTableMenu(int containerId, Inventory inventory, ContainerLevelAccess access) {
 		super(ModContent.DRAFTING_TABLE_MENU, containerId);
 		this.access = access;
-		addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
+		addStandardInventorySlots(inventory, 0, 0);
 	}
 
 	@Override

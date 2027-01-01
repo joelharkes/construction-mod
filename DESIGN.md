@@ -16,7 +16,7 @@ building is built there.
 ### Blueprints
 - **Live preview:** while you hold a blueprint you see the building where you point (up to 24 blocks away), see-through:
   green if it fits, red if not, with a message why. Hills, foundations and sliding walls are included: what you see is what
-  you get. Chests and beds are not drawn in the preview. After building it is gone for 2 seconds, so you see the result.
+  you get. Chests are drawn as barrels and water as blue glass; beds are not drawn. After building it is gone for 2 seconds, so you see the result.
 - **Right-click** builds what you see, with its door facing you. The floor replaces the top layer of the ground, so you walk
   straight in.
 - **Sneak + right-click** pins the preview, so you can walk around it. Right-click builds it, sneak + right-click lets go.
@@ -42,8 +42,11 @@ building is built there.
   stays inside). So click the ground right beside the end of a wall, in line with its front, and the next piece touches it.
 
 ### Drafting Table
-- Lists the buildings with their size and price (scroll with the mouse wheel or the bar). You pay with materials from your inventory; any wood and any wool color
-  count. Free in creative.
+- Like a picture book. On the left 7 groups (Homes, Work, Defence, Roads, Adventure, Redstone Machines, Redstone Parts) and the
+  names in the group (scroll with the mouse wheel or the bar). On the right the building in 3D (drag to turn it), its size, one
+  line about what it is for, and the price: what you have / what you need, green or red.
+- You pay with materials from your inventory; any wood and any wool color count. Free in creative.
+- There is room for about 7 groups on one row. More groups later need a second row or tabs on the side.
 - Recipe: 3 paper on top, then planks, a crafting table, planks, and planks in the two bottom corners.
 - A price is at least what the blocks of the building are worth, so building and breaking it down gives no profit.
 
@@ -80,7 +83,40 @@ building is built there.
 | Road Crossing | 5 × 5 | 3 logs, 25 cobblestone, 2 coal, 2 iron | open on all sides |
 | Bridge | 5 × 8 | 1 log, 58 cobblestone, 5 coal, 2 iron | walls with lanterns |
 
-Chests are empty. The Storage Room is made for a **copper golem** (not included: put a carved pumpkin on a copper block): it
+**Redstone machines** have a tidy front with walls; the mechanism is open at the back, so you can see how it works.
+
+| Machine | Size | Price | What it does |
+|---------|------|-------|--------------|
+| Automatic Door | 8 × 5, 6 high | 9 logs, 75 cobblestone, 11 coal, 4 iron | Walk up to it and it opens. |
+| Piston Door | 10 × 6, 6 high | 5 logs, 150 cobblestone, 20 coal, 4 iron, 30 redstone, 4 slimeballs | Pull the lever and the wall opens. |
+| Drawbridge | 8 × 8, 6 high | 1 log, 150 cobblestone, 20 coal, 35 iron, 12 redstone | Pull the lever and the bridge falls open. |
+| Secret Code Door | 10 × 5, 5 high | 2 logs, 110 cobblestone, 15 coal, 2 iron, 15 redstone | Levers 1 and 3 up, 2 and 4 down. |
+| Sugar Cane Farm | 10 × 5, 7 high | 30 logs, 245 cobblestone, 25 coal, 30 glass, 12 iron, 30 redstone, 7 quartz, 7 sugar cane, 7 sand | Cuts itself when the cane is high. |
+| Melon Farm | 7 × 4, 7 high | 45 logs, 115 cobblestone, 10 coal, 20 glass, 50 iron, 30 redstone, 4 quartz, 4 melon seeds | Breaks melons and puts them in a chest. |
+| Egg Farm | 4 × 4, 5 high | 25 logs, 25 cobblestone, 3 coal, 15 glass, 20 iron | Bring chickens. The eggs go in the chest. |
+| Wheat Farm | 7 × 10, 6 high | 15 logs, 195 cobblestone, 25 coal, 10 glass, 35 iron, 30 seeds, 15 redstone, 6 string | Press the button to harvest. Press again to stop. |
+| Super Smelter | 7 × 3, 6 high | 55 logs, 70 cobblestone, 6 coal, 1 glass, 60 iron | 4 furnaces. Put coal in at the back. |
+| Item Sorter | 9 × 5, 6 high | 50 logs, 135 cobblestone, 35 coal, 3 glass, 80 iron, 30 redstone, 3 quartz | Sorts cobblestone, coal and iron into chests. |
+| Water Elevator | 5 × 4, 16 high | 65 logs, 115 cobblestone, 20 coal, 20 glass, 1 soul sand | Bubbles take you up. Jump to go down. |
+| Night Light | 3 × 3, 5 high | 4 logs, 9 cobblestone, 2 coal, 3 glass, 20 redstone, 3 quartz, 20 glowstone dust | Turns on by itself when it gets dark. |
+| Target Range | 7 × 11, 6 high | 25 logs, 45 cobblestone, 7 coal, 30 wheat, 25 redstone, 12 glowstone dust, 35 sand | Hit a target and its lamp turns on. |
+| Minecart Station | 5 × 9, 6 high | 20 logs, 60 cobblestone, 8 coal, 2 iron, 20 redstone, 3 gold | Bring a minecart and press the button. |
+
+**Redstone parts** are as small as they can be, without walls, to build your own machines with. The signal goes in on the green
+wool (with a lever or button to try it) and comes out on the red wool at the back.
+
+| Part | Size | Price | What it does |
+|------|------|-------|--------------|
+| Timer | 5 × 6, 2 high | 3 logs, 65 cobblestone, 9 coal, 2 wool, 45 redstone | The signal comes out 5 seconds later. |
+| Blinker | 3 × 5, 2 high | 1 log, 25 cobblestone, 3 coal, 2 wool, 15 redstone | On, off, on, off... The lever stops it. |
+| On/Off Button | 1 × 4, 2 high | 1 log, 6 cobblestone, 1 coal, 2 wool, 7 copper, 5 redstone, 1 quartz, 1 blaze rod, 1 honeycomb | Press for on. Press again for off. |
+| Memory | 4 × 4, 2 high | 1 log, 20 cobblestone, 3 coal, 3 wool, 8 redstone | Left button: on. Right button: off. It stays. |
+| NOT Gate | 1 × 5, 2 high | 1 log, 5 cobblestone, 1 coal, 2 wool, 3 redstone | Turns on into off, and off into on. |
+| AND Gate | 3 × 5, 3 high | 2 logs, 25 cobblestone, 3 coal, 3 wool, 11 redstone | On when both levers are on. |
+| OR Gate | 3 × 4, 2 high | 1 log, 20 cobblestone, 2 coal, 3 wool, 10 redstone | On when one of the levers is on. |
+| Signal Lift | 1 × 4, 6 high | 1 log, 12 cobblestone, 2 coal, 3 wool, 6 redstone | Takes a signal 4 blocks up. |
+
+Chests are empty. The filters of the Item Sorter hold some of the things they sort (they are in the price). The Storage Room is made for a **copper golem** (not included: put a carved pumpkin on a copper block): it
 carries things from the copper chest in the middle to the other chests. From the floor it reaches the lowest 2 of the 3
 rows; the top row is for the player. The stone strip marks room for more copper chests.
 
@@ -119,11 +155,15 @@ place a corner standing outside.
 - Make your own blueprint from something you built.
 - Different sizes or wood types of the same building, or wood that matches the biome.
 - Rare blueprints as loot or from villagers.
+- More redstone: traps and a TNT cannon (left out for now), XOR gate, counter, hidden staircase.
 
 ## Decisions
 
 | Date | Decision |
 |------|----------|
+| 2027-01-01 | Drafting Table as a picture book (design B of three): groups, a list of names, and one big 3D picture. Your inventory is not shown, only what you have of each material. |
+| 2027-01-01 | 22 redstone blueprints. Whole machines get walls with a tidy front and an open back; small parts get no walls. TNT cannon and traps: not for now. |
+| 2027-01-01 | A Drawbridge of iron trapdoors instead of a castle gate that goes up: pistons can lift a gate only one block. |
 | 2026-12-30 | 0.2.0: moved to Minecraft 26.4.1, together with our other mods. Nothing in the mod itself changed. |
 | 2026-12-30 | Public on GitHub, first release 0.1.0. Must work together with PAM and our other mods. |
 | 2026-12-29 | Repo created: Fabric, Minecraft 26.2, mod ID `construction_mod` (working name), same stack as PAM and the other mods in `~/dev`. Separate mod: it does not need PAM. |
@@ -140,6 +180,11 @@ place a corner standing outside.
 
 Things that are built but not confirmed in the game yet.
 
+- [ ] Drafting Table: is everything easy to find? Is turning the picture fun and clear, also for the castle?
+- [ ] Redstone machines: use each one in Survival. Is it clear what to do, from the one line in the table?
+- [ ] Redstone parts: put two together (button, Timer, door). Are the green and red wool clear?
+- [ ] Farms in a normal world: leave the cane, melon and egg farm alone for a while. Do they fill their chests?
+- [ ] Water Elevator: go up, and jump down next to the bubbles. Minecart Station: ride away.
 - [ ] Preview: is it clear and smooth, also with the castle? Does pinning feel natural?
 - [ ] Creative: take the Starter Hut from the Construction tab and place it. Does it land where you expect?
 - [ ] Survival: craft a Drafting Table, pay for the hut, build it. Is the price fair? Too much wood?

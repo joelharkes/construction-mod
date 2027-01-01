@@ -11,7 +11,7 @@ a blueprint; in creative you take them from the creative menu.
 
 - Design, open questions, ideas, decisions log and playtest checklist: [DESIGN.md](DESIGN.md). Read it before building a
   feature. Agree on open questions with the user first.
-- Status: 0.2.0: the Drafting Table and 30 blueprints (houses, castle, mine, ship, walls, roads, bridge, ...), live preview, hill support. Not playtested by the user yet.
+- Status: 0.2.0 is released (30 blueprints). After it, not released: 22 redstone blueprints (52 in total) and the new Drafting Table screen. Not playtested by the user yet.
 - Public repo: https://github.com/joelharkes/construction-mod. Everything committed is public: never write names, ages or family details
   (say "the designer"). Private notes go in `CLAUDE.local.md` (git-ignored). Commit per feature/change.
 - Must keep working next to our other mods, in any combination and without needing them: see
@@ -36,7 +36,7 @@ a blueprint; in creative you take them from the creative menu.
 - `ConstructionMod`: main entrypoint (runs on server and client), `id(path)` helper, logger.
 - `ModContent`: registers every block, item, component, menu and the creative tab.
 - `blueprint/Buildings`: the list of buildings and their prices (`Building` record). Its order is the table's order, and the
-  place in the list is the menu's button id.
+  place in the list is the menu's button id, so add new ones at the end. `Building.Category` is the group in the table.
 - `blueprint/BlueprintItem`: one item for all buildings; the `plan` component (`BlueprintPlan`) says which. `BlueprintItem.of(building)`
   makes the stack. Command: `/give @s construction_mod:blueprint[construction_mod:plan="construction_mod:starter_hut"]`.
 - `blueprint/Placement`: where a building goes and whether it fits; changes nothing. **Runs on both sides** (preview and
@@ -48,10 +48,15 @@ a blueprint; in creative you take them from the creative menu.
   direction, drawn every frame). A click with a blueprint is decided on the client; `BlueprintItem` does nothing on the server.
   Block tags `building_ground` and `building_clears` say what may be replaced.
 - `table/`: `DraftingTableBlock`, `DraftingTableMenu` (server takes the price and gives the blueprint), `Cost` (item or tag + count).
-- `client/DraftingTableScreen`: drawn by hand; the list scrolls; room for 8 cost parts.
+- `client/DraftingTableScreen`: drawn by hand, 312 x 234 (the smallest game window is 320 x 240); room for 7 groups and 9 cost parts.
+  The menu still has the inventory slots, or the client wouldn't know what you can pay, but the screen doesn't show them.
+- `client/BuildingPicture`: the 3D picture in the table ("picture in picture" renderer), draws a `GhostModel`.
 - `tools/make_buildings.py`: makes the structure files and prints what the blocks are worth. `tools/make_textures.py`: all PNGs.
+- `src/gametest/.../RedstoneTest`: server only, `./gradlew runGameTest` (half a minute, also part of `./gradlew build`): builds every redstone
+  blueprint in 4 directions and uses it (levers, buttons, items, mobs). Redstone that works in one direction can fail in another,
+  so add a test for each new machine.
 - `src/gametest/.../LookTest`: the "robot player" (see Commands): builds in 4 directions, tries refused places and hills,
-  compares every building with its file (finds blocks that popped off), joins walls, lets a copper golem sort the Storage Room, buys at the table. Only some parts: `LOOK=roads,mine` in front of the command (names in `runTest`). Stops with "Check failed: ..." when something is wrong. Add a check and a screenshot for each new thing. After a
+  compares every building with its file (finds blocks that popped off), joins walls, lets a copper golem sort the Storage Room, buys at the table. Only some parts: `LOOK=roads,mine` in front of the command (names in `runTest`). The whole test takes long: run the parts at the same time, each in its own copy of the project folder (they share `build/run`). Stops with "Check failed: ..." when something is wrong. Add a check and a screenshot for each new thing. After a
   far `tp`, wait before `setblock`: it silently fails in chunks that aren't loaded yet.
 
 ## Adding a building
@@ -59,8 +64,10 @@ a blueprint; in creative you take them from the creative menu.
 1. A function in `tools/make_buildings.py` (front = highest z; y 0 = floor, or `floor=n` for a part underground; `empty=True` leaves
    the world alone where nothing is set) added to the list at the end, and run it. Or save
    one with a Structure Block. New block types need a line in `worth`.
+   Redstone: use the helpers `dust`, `repeater`, `comparator`, `red_torch`, `switch`, `hopper`; `save` joins the dust. A powered block diagonally
+   above a piston or dispenser also powers it, and blocks with something in them are placed last (dust on top of them pops off).
 2. An entry in `Buildings.java` (size, floor and kind if special, price at least the printed worth) and in `ALL`.
-3. `building.construction_mod.<name>` in the lang file, and a row in the DESIGN.md table.
+3. `building.construction_mod.<name>` and `<name>.about` (one short line, at most 2 rows in the table) in the lang file, and a row in the DESIGN.md table.
 4. Icon: a drawing in `tools/make_textures.py`; running it also makes the item models.
 5. `LookTest` tests everything in `Buildings.ALL` by itself; add a `look` for the inside.
 

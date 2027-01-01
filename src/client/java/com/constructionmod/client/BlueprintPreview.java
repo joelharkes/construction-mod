@@ -210,7 +210,7 @@ public final class BlueprintPreview {
 	}
 
 	/** The mod is on both sides, so the client has the building files too. */
-	private static @Nullable BuildingShape shape(Building building) {
+	static @Nullable BuildingShape shape(Building building) {
 		return SHAPES.computeIfAbsent(building, b -> {
 			String file = "data/" + b.id().getNamespace() + "/structure/" + b.id().getPath() + ".nbt";
 			Path path = FabricLoader.getInstance().getModContainer(ConstructionMod.MOD_ID).orElseThrow().findPath(file).orElse(null);
@@ -228,6 +228,11 @@ public final class BlueprintPreview {
 				return Optional.empty();
 			}
 		}).orElse(null);
+	}
+
+	/** The same model for the Drafting Table, seen from the front. */
+	static GhostModel picture(Building building, BuildingShape shape) {
+		return MODELS.computeIfAbsent(new ModelKey(building, Rotation.NONE), key -> GhostModel.of(shape, key.rotation()));
 	}
 
 	private static void draw(LevelSubmitContext context) {

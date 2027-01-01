@@ -14,5 +14,6 @@ public class ConstructionModClient implements ClientModInitializer {
 		MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN,
 				ModContent.DRAFTING_TABLE_MENU, DraftingTableScreen::new);
 		BlueprintPreview.init();
+		BuildingPicture.init();
 	}
 }

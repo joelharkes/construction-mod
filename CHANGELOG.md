@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **14 redstone machines:** doors that open by themselves or with a secret code, a drawbridge, farms that harvest themselves, an item sorter, a water elevator and more.
+- **8 redstone parts:** timer, blinker, memory, AND, OR and NOT gates and more, to build your own machines with. Green wool is in, red wool is out.
+- **New Drafting Table:** blueprints in groups, a big 3D picture you can turn, and you see right away what you still need.
+
 ## 0.2.0: Minecraft 26.4
 
 ### Changes
